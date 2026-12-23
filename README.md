@@ -1,10 +1,16 @@
-# Strong for Life · Version 1.1.0
+# Strong for Life · Version 1.2.0
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
 
+## Update von Version 1.1.0
+
+Alle fünf Standardübungen zeigen eine eigene kurze, tonlose schematische Animation direkt beim Ansehen und im Training. Kein externer Dienst für die Animation. Die Originalquellen bleiben nur in den Übungsdetails unter „Externe Anleitung (optional)“ erreichbar. Die fünf MP4s und ihre Vorschaubilder sind Teil des Offline-Caches. Native Videosteuerung erlaubt das Pausieren; bei reduziertem Bewegungsmodus startet das Video nicht automatisch. Geänderte Übungsvarianten oder eigene Übungen behalten ihre individuellen Links. App-Einstellungen, Übungsdaten, Trainingsverlauf und Google-Sheet-Schnittstelle bleiben unverändert.
+
+Die Animationsquellen unter `tools/` bauen auf einer eigenen stilisierten Figur auf; es werden keine Herstellerbilder kopiert. Sie benötigen Python mit Pillow, PyMuPDF und NumPy; MP4-Encoding per ffmpeg (H.264, yuv420p, 25 Bilder/s). Die Bewegungsrichtungen und die Seilführung sind schematisch und nicht physiotherapeutisch geprüft.
+
 ## Update von Version 1.0.0
 
-Ersetze die gelieferten Dateien im bestehenden Repository (kein neues Repository anlegen). Das Update ersetzt unveränderte Standardübungen automatisch, behält aber eigene Übungsänderungen, Trainingsplan, Verlauf, Einstellungen und eine bereits begonnene Einheit bei. Neue Einheiten starten standardmäßig im Modus Zusatzgewicht, sofern noch kein Satz für die Übung erfasst wurde. Früher erfasste Gewichte bei geänderter Übungsausführung sind nur bedingt vergleichbar. Wurde ein Google Sheet bereits eingerichtet, erfolgt die Übernahme über die normale Synchronisierung; bei einem echten Plankonflikt bleibt die Auswahl beim Nutzer. Bei einer neuen Einrichtung die aktualisierte Google_Apps_Script.gs verwenden. Nach Veröffentlichung die App neu laden und in den Einstellungen Version 1.1.0 kontrollieren.
+Ersetze die gelieferten Dateien im bestehenden Repository (kein neues Repository anlegen). Das Update ersetzt unveränderte Standardübungen automatisch, behält aber eigene Übungsänderungen, Trainingsplan, Verlauf, Einstellungen und eine bereits begonnene Einheit bei. Neue Einheiten starten standardmäßig im Modus Zusatzgewicht, sofern noch kein Satz für die Übung erfasst wurde. Früher erfasste Gewichte bei geänderter Übungsausführung sind nur bedingt vergleichbar. Wurde ein Google Sheet bereits eingerichtet, erfolgt die Übernahme über die normale Synchronisierung; bei einem echten Plankonflikt bleibt die Auswahl beim Nutzer. Bei einer neuen Einrichtung die aktualisierte Google_Apps_Script.gs verwenden. Nach Veröffentlichung die App neu laden und in den Einstellungen die aktuelle Versionsnummer kontrollieren.
 
 ## 1. App ausprobieren (noch ohne Google Sheet)
 
@@ -15,6 +21,7 @@ Die App funktioniert zunächst lokal. Die Dateien in diesem Ordner (ohne Google_
 - manifest.webmanifest
 - sw.js
 - icons/ (alle drei PNG-Dateien)
+- media/ (fünf eigene MP4-Animationen und Startbilder, offline zwischengespeichert)
 
 Auf GitHub unter Settings → Pages aus dem Branch main und Root (/) veröffentlichen. Die GitHub-Pages-HTTPS-Adresse auf dem iPhone in Safari öffnen. Teilen → „Zum Home-Bildschirm“ → Hinzufügen. Bei einem ersten Online-Aufruf installiert sich der Offline-Cache.
 
@@ -34,7 +41,7 @@ Der Schlüssel wird im Browser-Speicher des jeweiligen Geräts abgelegt (nicht i
 
 ## 3. Daten und Synchronisierung
 
-- Offline: App-Oberfläche und lokale Daten sind nach Erstaufruf verfügbar. Anleitungen und Videos benötigen Internet. Beginnende Einheiten werden lokal gespeichert und können fortgesetzt werden.
+- Offline: App-Oberfläche und lokale Daten sind nach Erstaufruf verfügbar. Eigene Animationen funktionieren offline; externe Anleitungen benötigen Internet. Beginnende Einheiten werden lokal gespeichert und können fortgesetzt werden.
 - Ein Trainingssatz wird nach dem Beenden der Einheit dauerhaft in den lokalen Verlauf übernommen. Nicht abgeschlossene Sätze werden nicht protokolliert.
 - Das Sheet speichert jeden Satz mit stabiler ID; erneute Übertragung ist idempotent.
 - Die App überträgt ausstehende neue Sätze und lädt den Verlauf und Plan aus dem Sheet. Wenn beide Seiten den Plan geändert haben, muss man bewusst auswählen, welche Version gelten soll. Die Satzhistorie wird anhand der IDs zusammengeführt.
@@ -43,7 +50,7 @@ Der Schlüssel wird im Browser-Speicher des jeweiligen Geräts abgelegt (nicht i
 - Export in Einstellungen regelmäßig als zusätzliche Sicherung nutzen. Er enthält keinen Zugangsschlüssel.
 - Das Wochenziel zählt jede gespeicherte Einheit, auch eine bewusst abgespeicherte Teil-/Kurzeinheit. Der Kraftverlauf zeigt das höchste notierte Zusatzgewicht pro Übung und Einheit; es ist keine Messung der tatsächlichen Kraft, und Griff-/Übersetzungsänderungen verfälschen den Vergleich.
 - Keine automatische Bluetooth-Verbindung zum SlimBeam. Gewicht am Gewichtsblock manuell erfassen und Griff-/Übersetzung je Übung in der Einstellung festhalten. 0 kg = kein notiertes Zusatzgewicht.
-- Die Übungen sind auf den SlimBeam abgestimmt: Kniebeuge NOHRD 6-1, Rudern 2-0, Brustdrücken 1-0, Schulterdrücken 4-1. Die Hüftbeuge ist ein Romanian Deadlift (weniger Kniebeugung als NOHRD 6-4) mit einem passenden allgemeinen Kabelzug-Video. Alle übrigen Links führen direkt zur jeweiligen Seite im NOHRD-Trainingsbuch. Die Übungsausführung wurde nicht am eigenen Gerät praktisch überprüft; mit geringem Widerstand einsteigen.
+- Die Übungen sind auf den SlimBeam abgestimmt: Kniebeuge NOHRD 6-1, Rudern 2-0, Brustdrücken 1-0, Schulterdrücken 4-1. Die Hüftbeuge ist ein Romanian Deadlift (weniger Kniebeugung als NOHRD 6-4) mit einem passenden allgemeinen Kabelzug-Video. Die optionalen externen Links führen bei den übrigen Übungen direkt zur jeweiligen Seite im NOHRD-Trainingsbuch. Die Übungsausführung wurde nicht am eigenen Gerät praktisch überprüft; mit geringem Widerstand einsteigen.
 
 ## 4. Prüfstand dieser Version
 `node tests/client.test.cjs` und `node tests/backend.test.cjs` prüfen die Client-Logik und die Apps-Script-Schnittstelle mit simulierten Browser- bzw. Google-Diensten (keine echten Zugangsdaten). Diese Tests sind bestanden; der End-to-End-Test in einem echten Browser war in der Entwicklungsumgebung nicht möglich. Live-Synchronisation, Installation auf dem iPhone und die Übungsausführung am eigenen SlimBeam sind deshalb noch einmal praktisch zu prüfen.

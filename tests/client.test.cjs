@@ -14,6 +14,21 @@ assert.match(run('DEFAULT_EX[0].video'),/#page=53$/);
 assert.match(run('videoLink(DEFAULT_EX[0])'),/NOHRD-Originalanleitung \(PDF\)/);
 assert.match(run('videoLink(DEFAULT_EX[1])'),/Übungsvideo öffnen/);
 assert.match(run('DEFAULT_EX[1].video'),/1eu-x_DpoVI$/);
+for(const id of ['squat','hinge','row','chest','shoulder']){
+ const animation=run('exerciseAnimation(DEFAULT_EX.find(e=>e.id==="'+id+'"))');
+ assert.match(animation,new RegExp('media/'+id+'\\.mp4'));
+ assert.match(animation,/muted loop playsinline controls autoplay/);
+ assert.equal(run('exerciseReference(DEFAULT_EX.find(e=>e.id==="'+id+'"))'),'');
+ assert.match(run('exerciseReference(DEFAULT_EX.find(e=>e.id==="'+id+'"),true)'),/Externe Anleitung \(optional\)/);
+ assert.ok(fs.existsSync('media/'+id+'.mp4'));assert.ok(fs.existsSync('media/'+id+'.png'));
+}
+assert.equal(run('exerciseAnimation({...DEFAULT_EX[0],setup:"Andere Variante"})'),'');
+assert.match(run('exerciseReference({...DEFAULT_EX[0],setup:"Andere Variante"})'),/NOHRD-Originalanleitung/);
+run('window.matchMedia=()=>({matches:true})');
+assert.doesNotMatch(run('exerciseAnimation(DEFAULT_EX[0])'),/autoplay/);
+run('delete window.matchMedia');
+run('detail("squat")');assert.match(select('#dialog').innerHTML,/media\/squat\.mp4/);
+
 run('var legacyTest=clone(DEFAULT_CONFIG);legacyTest.exercises=clone(LEGACY_EX);legacyTest.exercises[2].setup="Meine individuelle Ruderhöhe";legacyTest.settings.weekGoal=3;legacyTest.plan[0].sets=1;');
 assert.equal(run('upgradeStockExercises(legacyTest)'),true);
 assert.equal(run('legacyTest.exercises[0].setup'),run('DEFAULT_EX[0].setup'));
@@ -40,7 +55,7 @@ assert.deepEqual(reloaded.pending,previousState.pending);
 assert.deepEqual(reloaded.draft,previousDraft);
 assert.equal(reloaded.dirty,true);
 
-run('start(true)');assert.equal(run('state.draft.items.length'),5);assert.equal(run('currentItem().sets[0].mode'),'block');
+run('start(true)');assert.equal(run('state.draft.items.length'),5);run('renderTraining()');assert.match(select('#app').innerHTML,/media\/squat\.mp4/);assert.doesNotMatch(select('#app').innerHTML,/https:\/\/www.nohrd.com/);assert.equal(run('currentItem().sets[0].mode'),'block');
 for(let i=0;i<5;i++){run('state.draft.index='+i+';currentItem().sets[0].reps=10;currentItem().sets[0].weight='+(i?5:0)+';setComplete(0)');}
 assert.equal(run('totalDone()'),5);run('saveTraining()');
 assert.equal(run('state.logs.length'),5);assert.equal(run('sessionGroups().length'),1);assert.equal(run('state.pending.length'),5);assert.equal(run('weekCount()'),1);
