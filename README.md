@@ -1,6 +1,10 @@
-# Strong for Life · Version 1.3.0
+# Strong for Life · Version 1.4.0
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## Update von Version 1.3.0
+
+Personalisierte Startseite, begonnene Einheiten können nach Bestätigung zurückgesetzt werden. Unter Einstellungen lassen sich vor der ersten Google-Sheet-Synchronisierung die lokal gespeicherten Testeinheiten nach Bestätigung löschen; Plan und Einstellungen bleiben erhalten. Der vollständige Verlauf kann unter Fortschritt als CSV (UTF-8, Semikolon, Dezimalkomma) exportiert werden. Die JSON-Sicherung bleibt unter Einstellungen und enthält weiterhin keine Zugangsdaten. Die Google-Sheet-Schnittstelle bleibt append-only; nach der Synchronisierung wird das Zurücksetzen des Verlaufs gesperrt.
 
 ## Update von Version 1.2.0
 

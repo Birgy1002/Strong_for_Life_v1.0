@@ -1,5 +1,5 @@
-const CACHE = 'strong-for-life-v1.3.0';
-const FILES = ['./','./index.html','./styles.css?v=1.3.0','./app.js?v=1.3.0','./manifest.webmanifest?v=1.3.0','./icons/icon-180.png?v=1.3.0','./icons/icon-192.png?v=1.3.0','./icons/icon-512.png?v=1.3.0',...['squat','hinge','row','chest','shoulder'].flatMap(id=>['./media/'+id+'.mp4','./media/'+id+'.png'])];
+const CACHE = 'strong-for-life-v1.4.0';
+const FILES = ['./','./index.html','./styles.css?v=1.4.0','./app.js?v=1.4.0','./manifest.webmanifest?v=1.4.0','./icons/icon-180.png?v=1.4.0','./icons/icon-192.png?v=1.4.0','./icons/icon-512.png?v=1.4.0',...['squat','hinge','row','chest','shoulder'].flatMap(id=>['./media/'+id+'.mp4','./media/'+id+'.png'])];
 self.addEventListener('install', event => {event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(()=>self.skipWaiting()));});
 self.addEventListener('activate', event => {event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('strong-for-life-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
 // Safari requests small byte ranges when playing media. CacheStorage holds the full

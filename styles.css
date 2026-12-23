@@ -44,3 +44,5 @@
 @media(min-width:480px){.hero{padding:27px}.weekly-summary{grid-template-columns:minmax(0,1fr) 126px;min-height:128px}.goal-ring{width:126px;padding:9px}.goal-ring-core strong{font-size:2rem}.home-plan .listrow{padding:16px 18px}.home-heading{padding-top:6px}}
 @media(max-width:350px){.hero{padding:16px;gap:15px}.weekly-summary{grid-template-columns:minmax(0,1fr) 92px;gap:9px;min-height:100px}.goal-ring{width:92px;padding:7px}.goal-ring-core strong{font-size:1.45rem}.weekly-copy h2{font-size:1.38rem}.start-cta{font-size:.92rem}.start-cta .cta-arrow{right:10px}}
 @media(prefers-reduced-motion:reduce){.tabs a{transition:none}}
+
+.hero .reset-draft{justify-self:center;color:#8c431f;min-height:44px;text-decoration:underline;text-underline-offset:3px}
