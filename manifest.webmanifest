@@ -1,0 +1,16 @@
+{
+  "name": "Strong for Life – Krafttraining",
+  "short_name": "Strong for Life",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#214d40",
+  "background_color": "#f4f3ef",
+  "lang": "de",
+  "icons": [
+    {"src":"./icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any maskable"},
+    {"src":"./icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

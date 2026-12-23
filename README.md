@@ -1,0 +1,45 @@
+# Strong for Life · Version 1.0.0
+
+Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## 1. App ausprobieren (noch ohne Google Sheet)
+
+Die App funktioniert zunächst lokal. Die Dateien in diesem Ordner (ohne Google_Apps_Script.gs, optional ohne diese README) in ein neues GitHub-Repository kopieren:
+- index.html
+- styles.css
+- app.js
+- manifest.webmanifest
+- sw.js
+- icons/ (alle drei PNG-Dateien)
+
+Auf GitHub unter Settings → Pages aus dem Branch main und Root (/) veröffentlichen. Die GitHub-Pages-HTTPS-Adresse auf dem iPhone in Safari öffnen. Teilen → „Zum Home-Bildschirm“ → Hinzufügen. Bei einem ersten Online-Aufruf installiert sich der Offline-Cache.
+
+Zum lokalen Test auf dem Computer z. B. in diesem Ordner `python -m http.server 8000` starten und http://localhost:8000 öffnen. Die HTML-Datei nicht einfach per Doppelklick als produktive Version benutzen, da der Service Worker über HTTPS bzw. localhost benötigt wird.
+
+## 2. Google Sheet vorbereiten
+
+1. Im eigenen Google-Konto eine NEUE, leere Tabelle erstellen (Name z. B. Strong for Life). Nicht öffentlich freigeben.
+2. Erweiterungen → Apps Script öffnen. Den Inhalt von Google_Apps_Script.gs in Code.gs einfügen, speichern.
+3. Im Funktionsmenü setupStrongForLife auswählen, Ausführen. Die Google-Berechtigung für das eigene Script erteilen.
+4. Im Ausführungsprotokoll den neu erzeugten privaten Schlüssel notieren und sicher aufbewahren. Nicht veröffentlichen. Das Script erstellt Übungen, Trainingsplan, Trainingshistorie und Einstellungen. Ein leeres Standard-Tabellenblatt kann nach erfolgreichem Setup manuell gelöscht werden.
+5. Bereitstellen → Neue Bereitstellung → Typ Web-App. Ausführen als: Ich. Zugriff: Jeder (auch anonym, abhängig von den Kontoeinstellungen). Dies ist nur die Zugriffsebene der Web-App; das private Sheet selbst bleibt privat. Der Code prüft den separaten Schlüssel serverseitig, bevor er irgendwelche Daten liest oder schreibt.
+6. URL mit /exec kopieren. In der PWA unter Einstellungen URL und Schlüssel eintragen. Verbindung speichern & synchronisieren. Das erste echte Training erst danach übertragen, wenn die Synchronisierung bestätigt ist.
+7. Test: Eine Übung bzw. einen Satz erfassen, Training speichern; in Trainingshistorie nachsehen; erneut synchronisieren und sicherstellen, dass kein doppelter Satz entsteht. App neu laden und prüfen, ob der Verlauf erscheint.
+
+Der Schlüssel wird im Browser-Speicher des jeweiligen Geräts abgelegt (nicht im öffentlichen GitHub-Repository, nicht im JSON-Export). Er wird nur im HTTPS-POST-Body übertragen. Die GET-Methode gibt keine Daten zurück. Zugangsschlüssel und URL nicht im Repository ablegen. Ein verlorenes/entsperrtes Gerät oder ein kompromittierter Browser kann dennoch auf die gespeicherten Daten zugreifen. Schlüssel bei Bedarf in Apps Script unter Projekteinstellungen → Skripteigenschaften (SFL_ACCESS_KEY) ändern und auf den eigenen Geräten neu eingeben.
+
+## 3. Daten und Synchronisierung
+
+- Offline: App-Oberfläche und lokale Daten sind nach Erstaufruf verfügbar. Videos benötigen Internet. Beginnende Einheiten werden lokal gespeichert und können fortgesetzt werden.
+- Ein Trainingssatz wird nach dem Beenden der Einheit dauerhaft in den lokalen Verlauf übernommen. Nicht abgeschlossene Sätze werden nicht protokolliert.
+- Das Sheet speichert jeden Satz mit stabiler ID; erneute Übertragung ist idempotent.
+- Die App überträgt ausstehende neue Sätze und lädt den Verlauf und Plan aus dem Sheet. Wenn beide Seiten den Plan geändert haben, muss man bewusst auswählen, welche Version gelten soll. Die Satzhistorie wird anhand der IDs zusammengeführt.
+- Trainingshistorie ist ein append-only Protokoll; direkte Änderungen/löschen von bereits synchronisierten Zeilen werden nicht automatisch auf Geräten nachgezogen. Für die erste Version bitte dort nur lesen. Die Übungen, Plan und Einstellungen können im Sheet angepasst werden; IDs und Spaltenüberschriften nicht ändern.
+- Wenn der Sync nicht bestätigt wird, bleiben die Daten lokal und können später erneut übertragen werden. Die Web-App nutzt einen einfachen HTTPS-POST (text/plain), Google-Redirects werden verfolgt. Der tatsächlich bereitgestellte Google-Endpunkt und Safari müssen bei der Einrichtung gemeinsam getestet werden. Kein unsicherer JSONP-Fallback mit Zugangsschlüssel oder Daten in der URL.
+- Export in Einstellungen regelmäßig als zusätzliche Sicherung nutzen. Er enthält keinen Zugangsschlüssel.
+- Das Wochenziel zählt jede gespeicherte Einheit, auch eine bewusst abgespeicherte Teil-/Kurzeinheit. Der Kraftverlauf zeigt das höchste notierte Zusatzgewicht pro Übung und Einheit; es ist keine Messung der tatsächlichen Kraft, und Griff-/Übersetzungsänderungen verfälschen den Vergleich.
+- Keine automatische Bluetooth-Verbindung zum SlimBeam. Gewicht am Gewichtsblock manuell erfassen und Griff-/Übersetzung je Übung in der Einstellung festhalten. 0 kg = kein notiertes Zusatzgewicht.
+- Beispielvideos: Die Links verweisen auf externe allgemeine Kabelzug-Tutorials und sind nicht alle NOHRD-spezifisch. Jede Übung sollte einmal am eigenen Gerät getestet und die persönliche Höhen-/Griffeinstellung eingetragen werden. Bei Beschwerden vorher fachlich abklären.
+
+## 4. Prüfstand dieser Version
+`node tests/client.test.cjs` und `node tests/backend.test.cjs` prüfen die Client-Logik und die Apps-Script-Schnittstelle mit simulierten Browser- bzw. Google-Diensten (keine echten Zugangsdaten). Diese Tests sind bestanden; der End-to-End-Test in einem echten Browser war in der Entwicklungsumgebung nicht möglich. Live-Synchronisation, Installation auf dem iPhone und die Übungsausführung am eigenen SlimBeam sind deshalb noch einmal praktisch zu prüfen.

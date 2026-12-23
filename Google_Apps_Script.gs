@@ -1,0 +1,182 @@
+/* Strong for Life • Google Sheets adapter v1.0.0
+   Install in a NEW private spreadsheet. Run setupStrongForLife once, then deploy as a web app.
+   The generated key lives in script properties, not the repository. */
+const SFL_DEFAULT = {
+  "exercises": [
+    {
+      "id": "squat",
+      "name": "Kniebeugen",
+      "muscle": "Oberschenkel · Gesäß",
+      "setup": "Zunächst ohne Zusatzgewicht; später tiefer Seilzug, Griffe vor dem Körper.",
+      "notes": "Kontrolliert beugen und aufrichten. Die belastete Variante zunächst mit geringem Widerstand ausprobieren.",
+      "video": "https://fitgirlnikki.com/2018/06/04/cable-goblet-squats-with-v-grip-attachment/"
+    },
+    {
+      "id": "hinge",
+      "name": "Hüftbeuge (Romanian Deadlift)",
+      "muscle": "Gesäß · hintere Oberschenkel · Rückenstrecker",
+      "setup": "Tiefer Seilzug. Griffvariante und Abstand zum Gerät vor dem Training prüfen.",
+      "notes": "Erst das Hüftscharnier ohne oder mit sehr leichtem Widerstand erlernen; Rücken in neutraler Position. Video zeigt ein anderes Seilzuggerät.",
+      "video": "https://www.youtube.com/watch?v=8YSRjsClDhY"
+    },
+    {
+      "id": "row",
+      "name": "Rudern im Stehen",
+      "muscle": "Rücken · hintere Schultern · Bizeps",
+      "setup": "Mittlere Seilzughöhe, beide Griffe, stabiler Schrittstand.",
+      "notes": "Ellbogen kontrolliert zurückführen. Rumpf bleibt ruhig. Keine ruckartige Bewegung.",
+      "video": "https://www.youtube.com/watch?v=9LIoy2M_io0"
+    },
+    {
+      "id": "chest",
+      "name": "Brustdrücken",
+      "muscle": "Brust · vordere Schultern · Trizeps",
+      "setup": "Seilzüge auf Brusthöhe, Rücken zum Gerät, stabiler Schrittstand.",
+      "notes": "Beide Griffe kontrolliert nach vorne drücken und langsam zurückführen.",
+      "video": "https://www.youtube.com/watch?v=wvQCsEBkEZ8"
+    },
+    {
+      "id": "shoulder",
+      "name": "Schulterdrücken",
+      "muscle": "Schultern · Trizeps",
+      "setup": "Tiefer Seilzug, Rücken zum Gerät, beide Griffe.",
+      "notes": "Über Kopf nur im schmerzfreien Bewegungsbereich drücken. Nicht ins Hohlkreuz ausweichen.",
+      "video": "https://www.fittr.com/exercise-video/cable-standing-shoulder-press-107/"
+    }
+  ],
+  "plan": [
+    {
+      "exerciseId": "squat",
+      "active": true,
+      "sets": 2,
+      "repsMin": 8,
+      "repsMax": 12
+    },
+    {
+      "exerciseId": "hinge",
+      "active": true,
+      "sets": 2,
+      "repsMin": 8,
+      "repsMax": 12
+    },
+    {
+      "exerciseId": "row",
+      "active": true,
+      "sets": 2,
+      "repsMin": 8,
+      "repsMax": 12
+    },
+    {
+      "exerciseId": "chest",
+      "active": true,
+      "sets": 2,
+      "repsMin": 8,
+      "repsMax": 12
+    },
+    {
+      "exerciseId": "shoulder",
+      "active": true,
+      "sets": 2,
+      "repsMin": 8,
+      "repsMax": 12
+    }
+  ],
+  "settings": {
+    "weekGoal": 2,
+    "restSeconds": 90,
+    "weightStep": 2.5
+  }
+};
+const SFL_KEY='SFL_ACCESS_KEY', SFL_BOOK='SFL_SPREADSHEET_ID';
+const SFL_TABS={
+  exercises:{name:'Übungen',headers:['ID','Übung','Muskelgruppen','Geräteeinstellung','Hinweise','Video-URL']},
+  plan:{name:'Trainingsplan',headers:['Übungs-ID','Aktiv','Sätze','Wdh. von','Wdh. bis']},
+  logs:{name:'Trainingshistorie',headers:['Satz-ID','Einheit-ID','Datum (ISO)','Übungs-ID','Übung','Satz','Blockgewicht (kg)','Wiederholungen','Modus','Einheitsdauer (Sek.)']},
+  settings:{name:'Einstellungen',headers:['Schlüssel','Wert']}
+};
+const SFL_HEADER='#214d40';
+function setupStrongForLife(){
+ const active=SpreadsheetApp.getActiveSpreadsheet();if(!active)throw Error('Bitte aus einem neuen Google Sheet öffnen.');
+ const props=PropertiesService.getScriptProperties(),previous=props.getProperty(SFL_BOOK);
+ if(previous&&previous!==active.getId())throw Error('Dieses Script wurde bereits mit einem anderen Sheet verbunden.');
+ props.setProperty(SFL_BOOK,active.getId());
+ active.setSpreadsheetTimeZone('Europe/Berlin');
+ for(const k of Object.keys(SFL_TABS)){const t=SFL_TABS[k];let s=active.getSheetByName(t.name);if(!s)s=active.insertSheet(t.name);const h=s.getRange(1,1,1,t.headers.length).getValues()[0];if(h.some(Boolean)&&h.some((x,i)=>x!==t.headers[i]))throw Error('Unerwartete Spalten in '+t.name+' – bitte ein neues Sheet verwenden.');s.getRange(1,1,1,t.headers.length).setValues([t.headers]).setBackground(SFL_HEADER).setFontColor('white').setFontWeight('bold').setWrap(true);s.setFrozenRows(1);s.setRowHeight(1,40);s.setTabColor(SFL_HEADER);for(let i=1;i<=t.headers.length;i++)s.setColumnWidth(i,[1,2].includes(i)?174:145);}
+ const tabs=bookTabs_(active);
+ tabs.exercises.setColumnWidth(2,240);tabs.exercises.setColumnWidth(3,240);tabs.exercises.setColumnWidth(4,365);tabs.exercises.setColumnWidth(5,395);tabs.exercises.setColumnWidth(6,310);tabs.exercises.getRange('B2:F').setWrap(true);
+ tabs.logs.setColumnWidth(3,190);tabs.logs.setColumnWidth(5,230);
+ tabs.exercises.getRange('A2:A').setNumberFormat('@');tabs.plan.getRange('A2:A').setNumberFormat('@');tabs.logs.getRange('A2:E').setNumberFormat('@');tabs.logs.getRange('G2:G').setNumberFormat('0.00');
+ // Defaults only for a completely fresh configuration. Existing plans are not reset.
+ if([tabs.exercises,tabs.plan,tabs.settings].every(s=>s.getLastRow()<2))writeConfig_(tabs,SFL_DEFAULT);
+ else readConfig_(tabs); // validate headers/config without deleting
+ let key=props.getProperty(SFL_KEY);
+ if(!key){key=Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');props.setProperty(SFL_KEY,key);Logger.log('NEUER PRIVATER SCHLÜSSEL: '+key);}
+ else Logger.log('Vorhandener Schlüssel bleibt bestehen. Siehe Projekteinstellungen → Skripteigenschaften → '+SFL_KEY+'.');
+ Logger.log('Fertig. Bitte das Script als Web-App bereitstellen.');
+}
+function bookTabs_(book){const tabs={};for(const k of Object.keys(SFL_TABS)){const t=SFL_TABS[k],s=book.getSheetByName(t.name);if(!s)throw Error('Fehlendes Blatt: '+t.name);const h=s.getRange(1,1,1,t.headers.length).getValues()[0];if(h.some((v,i)=>v!==t.headers[i]))throw Error('Spaltenüberschriften geändert: '+t.name);tabs[k]=s;}return tabs;}
+function getRows_(sheet,n){const last=sheet.getLastRow();if(last<2)return [];return sheet.getRange(2,1,last-1,n).getValues().filter(row=>row.some(v=>v!==''));}
+function plain_(x){return String(x==null?'':x);}
+function safeCell_(x){const s=plain_(x);return /^[=+\-@\t\r]/.test(s)?"'"+s:s;}
+function int_(x,min,max){return typeof x==='number'&&Number.isInteger(x)&&x>=min&&x<=max;}
+function num_(x,min,max){return typeof x==='number'&&Number.isFinite(x)&&x>=min&&x<=max;}
+function str_(x,max){return typeof x==='string'&&x.length<=max;}
+function id_(x){return typeof x==='string'&&/^[A-Za-z0-9_-]{1,100}$/.test(x);}
+function url_(s){return s===''||(typeof s==='string'&&s.length<=1000&&/^https:\/\/[^\s]+$/i.test(s));}
+function validConfig_(c){
+ if(!c||!Array.isArray(c.exercises)||c.exercises.length>100||!Array.isArray(c.plan)||c.plan.length!==c.exercises.length||!c.settings)return false;
+ const seen=new Set(),planSeen=new Set();
+ if(!c.exercises.every(e=>e&&id_(e.id)&&!seen.has(e.id)&&(seen.add(e.id),true)&&str_(e.name,100)&&e.name.trim()&&str_(e.muscle,150)&&str_(e.setup,600)&&str_(e.notes,1000)&&typeof e.video==='string'&&url_(e.video)))return false;
+ if(!c.plan.every(p=>p&&seen.has(p.exerciseId)&&!planSeen.has(p.exerciseId)&&(planSeen.add(p.exerciseId),true)&&typeof p.active==='boolean'&&int_(p.sets,1,6)&&int_(p.repsMin,1,100)&&int_(p.repsMax,p.repsMin,100)))return false;
+ return int_(c.settings.weekGoal,1,7)&&int_(c.settings.restSeconds,15,300)&&num_(c.settings.weightStep,.25,20);
+}
+function validLog_(l){return l&&id_(l.id)&&id_(l.sessionId)&&id_(l.exerciseId)&&str_(l.exerciseName,100)&&typeof l.date==='string'&&Number.isFinite(Date.parse(l.date))&&int_(l.set,1,6)&&num_(l.weight,0,500)&&int_(l.reps,1,100)&&['block','body'].includes(l.mode)&&(l.mode!=='body'||l.weight===0)&&int_(l.duration,0,86400);}
+function readConfig_(tabs){
+ const exercises=getRows_(tabs.exercises,6).map(r=>({id:plain_(r[0]),name:plain_(r[1]),muscle:plain_(r[2]),setup:plain_(r[3]),notes:plain_(r[4]),video:plain_(r[5])}));
+ const plan=getRows_(tabs.plan,5).map(r=>({exerciseId:plain_(r[0]),active:r[1]===true||String(r[1]).toLowerCase()==='true'||String(r[1]).toLowerCase()==='wahr',sets:Number(r[2]),repsMin:Number(r[3]),repsMax:Number(r[4])}));
+ const settings=Object.fromEntries(getRows_(tabs.settings,2).map(r=>[plain_(r[0]),Number(r[1])]));
+ const config={exercises,plan,settings:{weekGoal:settings.weekGoal,restSeconds:settings.restSeconds,weightStep:settings.weightStep}};
+ if(!validConfig_(config))throw Error('Ungültiger Trainingsplan im Sheet. IDs und Felder prüfen.');
+ return config;
+}
+function replaceRows_(sheet,rows,width){
+ const old=Math.max(0,sheet.getLastRow()-1),need=rows.length+1;if(need>sheet.getMaxRows())sheet.insertRowsAfter(sheet.getMaxRows(),need-sheet.getMaxRows());
+ if(rows.length)sheet.getRange(2,1,rows.length,width).setValues(rows);
+ if(old>rows.length)sheet.getRange(2+rows.length,1,old-rows.length,width).clearContent();
+}
+function writeConfig_(tabs,c){
+ if(!validConfig_(c))throw Error('Ungültiger Trainingsplan');
+ replaceRows_(tabs.exercises,c.exercises.map(e=>[e.id,safeCell_(e.name),safeCell_(e.muscle),safeCell_(e.setup),safeCell_(e.notes),safeCell_(e.video)]),6);
+ replaceRows_(tabs.plan,c.plan.map(p=>[p.exerciseId,p.active,p.sets,p.repsMin,p.repsMax]),5);
+ replaceRows_(tabs.settings,[['weekGoal',c.settings.weekGoal],['restSeconds',c.settings.restSeconds],['weightStep',c.settings.weightStep]],2);
+}
+function readLogs_(tabs){
+ const logs=getRows_(tabs.logs,10).map(r=>({id:plain_(r[0]),sessionId:plain_(r[1]),date:r[2] instanceof Date?r[2].toISOString():plain_(r[2]),exerciseId:plain_(r[3]),exerciseName:plain_(r[4]),set:Number(r[5]),weight:Number(r[6]),reps:Number(r[7]),mode:plain_(r[8]),duration:Number(r[9])}));
+ if(!logs.every(validLog_))throw Error('Ungültiger Verlauf im Sheet.');
+ if(new Set(logs.map(l=>l.id)).size!==logs.length)throw Error('Doppelte Satz-IDs im Sheet.');
+ return logs;
+}
+function revision_(config){return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(config)).map(b=>(b&255).toString(16).padStart(2,'0')).join('');}
+function safeEqual_(a,b){if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length||a.length<24)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0;}
+function answer_(data){return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);}
+function doGet(){return answer_({ok:false,error:'POST required'});}
+function doPost(e){
+ let p;try{const contents=e?.postData?.contents||'';if(contents.length>1500000)return answer_({ok:false,error:'Request too large'});p=JSON.parse(contents);}catch{return answer_({ok:false,error:'Invalid request'});}
+ const props=PropertiesService.getScriptProperties();
+ if(!p||!safeEqual_(p.key,props.getProperty(SFL_KEY)))return answer_({ok:false,error:'Unauthorized'});
+ if(p.action!=='sync'||!Array.isArray(p.logs)||p.logs.length>300||!p.logs.every(validLog_)||new Set(p.logs.map(l=>l.id)).size!==p.logs.length||(p.config!==null&&!validConfig_(p.config)))return answer_({ok:false,error:'Invalid request'});
+ const lock=LockService.getScriptLock();if(!lock.tryLock(20000))return answer_({ok:false,error:'Busy'});
+ try {
+  const tabs=bookTabs_(SpreadsheetApp.openById(props.getProperty(SFL_BOOK)));
+  let config=readConfig_(tabs),revision=revision_(config),logs=readLogs_(tabs),conflict=false;
+  const existing=new Map(logs.map(l=>[l.id,l]));
+  // A repeated request is safe: never append the same set twice.
+  function same(a,b){return ['id','sessionId','exerciseId','exerciseName','date','set','weight','reps','mode','duration'].every(k=>a[k]===b[k]);}
+  if(p.logs.some(l=>existing.has(l.id)&&!same(l,existing.get(l.id))))return answer_({ok:false,error:'Conflicting set ID'});
+  if(p.config!==null){if(p.base!==revision){conflict=revision_(p.config)!==revision;}else{writeConfig_(tabs,p.config);config=readConfig_(tabs);revision=revision_(config);}}
+  const fresh=p.logs.filter(l=>!existing.has(l.id));
+  if(fresh.length){const rows=fresh.map(l=>[l.id,l.sessionId,l.date,l.exerciseId,safeCell_(l.exerciseName),l.set,l.weight,l.reps,l.mode,l.duration]);const start=tabs.logs.getLastRow()+1;const need=start+rows.length-1;if(need>tabs.logs.getMaxRows())tabs.logs.insertRowsAfter(tabs.logs.getMaxRows(),need-tabs.logs.getMaxRows());tabs.logs.getRange(start,1,rows.length,5).setNumberFormat('@');tabs.logs.getRange(start,1,rows.length,10).setValues(rows);logs=logs.concat(fresh);}
+  SpreadsheetApp.flush();
+  return answer_({ok:true,config,revision,logs,accepted:p.logs.map(l=>l.id),conflict});
+ }catch(error){console.error('Strong for Life sync: '+error.message);return answer_({ok:false,error:'Server error'});}finally{lock.releaseLock();}
+}
