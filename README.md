@@ -1,4 +1,4 @@
-# Strong for Life · Version 1.4.0
+# Strong for Life · Version 1.4.1
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
 

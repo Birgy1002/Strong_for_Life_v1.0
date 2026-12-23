@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.4.0', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
+const VERSION='1.4.1', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
 const LEGACY_EX=[
  {"id":"squat","name":"Kniebeugen","muscle":"Oberschenkel · Gesäß","setup":"Zunächst ohne Zusatzgewicht; später tiefer Seilzug, Griffe vor dem Körper.","notes":"Kontrolliert beugen und aufrichten. Die belastete Variante zunächst mit geringem Widerstand ausprobieren.","video":"https://fitgirlnikki.com/2018/06/04/cable-goblet-squats-with-v-grip-attachment/"},
  {"id":"hinge","name":"Hüftbeuge (Romanian Deadlift)","muscle":"Gesäß · hintere Oberschenkel · Rückenstrecker","setup":"Tiefer Seilzug. Griffvariante und Abstand zum Gerät vor dem Training prüfen.","notes":"Erst das Hüftscharnier ohne oder mit sehr leichtem Widerstand erlernen; Rücken in neutraler Position. Video zeigt ein anderes Seilzuggerät.","video":"https://www.youtube.com/watch?v=8YSRjsClDhY"},
@@ -97,7 +97,7 @@ function renderHome(){
  const goal=state.config.settings.weekGoal,count=weekCount(),active=activePlan(),sessions=sessionGroups(),last=sessions[0];
  const remaining=Math.max(0,goal-count),pct=Math.min(100,count/goal*100),achieved=count>=goal;
  const date=dateFmt(new Date(),{weekday:'long',day:'numeric',month:'long'});
- app.innerHTML='<header class="home-heading"><p class="home-date">'+esc(date)+'</p><h1>Ein Stück <span>stärker.</span></h1><p class="muted">Birgit&#39;s</p></header>'+
+ app.innerHTML='<header class="home-heading"><p class="home-date">'+esc(date)+'</p><h1>Ein Stück <span>stärker.</span></h1><p class="muted">Birgit&#39;s Krafttraining</p></header>'+
  '<section class="card hero"><div class="weekly-summary"><div class="weekly-copy"><p class="stat-label">Dein Wochenziel</p><h2>'+(achieved?'Geschafft!':remaining===1?'Noch 1 Einheit':'Noch '+remaining+' Einheiten')+'</h2><p class="goal-caption">'+(achieved?'Wochenziel erreicht.':count===0?'Starte deine erste Einheit dieser Woche.':'Du bist auf dem richtigen Weg.')+'</p></div><div class="goal-ring" role="img" aria-label="'+count+' von '+goal+' Einheiten diese Woche" style="--goal-progress:'+pct+'%"><div class="goal-ring-core"><strong>'+count+'<span> / '+goal+'</span></strong><small>Einheiten</small></div></div></div>'+
  '<div class="hero-actions">'+
  (state.draft?'<button class="btn primary block start-cta" data-action="resume"><span>Training fortsetzen</span><span class="cta-arrow" aria-hidden="true">→</span></button><button class="btn quiet small reset-draft" data-action="reset-draft">Einheit zurücksetzen</button>':'<button class="btn primary block start-cta" data-action="start" '+(!active.length?'disabled':'')+'><span>Training starten</span><span class="cta-arrow" aria-hidden="true">→</span></button><button class="btn outline block short-cta" data-action="short" '+(!active.length?'disabled':'')+'>Kurze Einheit · je 1 Satz</button>')+'</div></section>'+

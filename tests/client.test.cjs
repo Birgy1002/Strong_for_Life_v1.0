@@ -6,14 +6,14 @@ function select(s){if(!elements.has(s))elements.set(s,mockElement(s));return ele
 const ct={console,URL,Blob,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>{if(failSave)throw Error("disk full");store.set(k,v)},removeItem:k=>store.delete(k)},document:{querySelector:select,querySelectorAll:()=>[],addEventListener(){},body:{appendChild(){}},createElement:()=>({click(){download={href:this.href,filename:this.download}},remove(){}})},location:{hash:'#heute',protocol:'http:'},navigator:{onLine:true},window:{addEventListener(){},scrollTo(){}},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,confirm:()=>confirms,fetch:async(url,opts)=>{request={url,opts};return {ok:true,json:async()=>response}}};
 vm.createContext(ct);vm.runInContext(fs.readFileSync('app.js','utf8'),ct);
 const run=x=>vm.runInContext(x,ct),get=x=>JSON.parse(run('JSON.stringify('+x+')'));
-assert.match(select('#app').innerHTML,/Birgit&#39;s/);
+assert.match(select('#app').innerHTML,/Birgit&#39;s Krafttraining/);
 assert.match(select('#app').innerHTML,/Ein Stück <span>stärker/);
 assert.match(select('#app').innerHTML,/goal-ring/);
 assert.match(select('#app').innerHTML,/0 von 2 Einheiten diese Woche/);
 assert.match(select('#app').innerHTML,/Noch 2 Einheiten/);
 assert.match(select('#app').innerHTML,/data-action="start"/);
 assert.match(select('#app').innerHTML,/data-action="short"/);
-assert.equal(run('VERSION'),'1.4.0');
+assert.equal(run('VERSION'),'1.4.1');
 
 assert.equal(run('validConfig(DEFAULT_CONFIG)'),true);
 assert.equal(run('DEFAULT_EX.length'),5);
