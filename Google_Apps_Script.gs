@@ -1,4 +1,4 @@
-/* Strong for Life • Google Sheets adapter v1.2.0
+/* Strong for Life • Google Sheets adapter v1.2.1
    Install in a NEW private spreadsheet. Run setupStrongForLife once, then deploy as a web app.
    The generated key lives in script properties, not the repository. */
 const SFL_DEFAULT = {
@@ -95,7 +95,8 @@ const SFL_TABS={
   settings:{name:'Einstellungen',headers:['Schlüssel','Wert']}
 };
 const SFL_HEADER='#B6401D';
-const SFL_DASH='Dashboard', SFL_DASH_TITLE="Strong for Life – Birgit's";
+const SFL_DASH='Dashboard', SFL_DASH_TITLE='Strong for Life', SFL_DASH_SUBTITLE='Birgits Trainingsfortschritt';
+const SFL_DASH_LEGACY_TITLE="Strong for Life – Birgit's";
 function setupStrongForLife(){
  const active=SpreadsheetApp.getActiveSpreadsheet();if(!active)throw Error('Bitte aus einem neuen Google Sheet öffnen.');
  const props=PropertiesService.getScriptProperties(),previous=props.getProperty(SFL_BOOK);
@@ -147,8 +148,12 @@ function dashboardData_(config,logs){
 }
 function ensureDashboard_(book){
  let d=book.getSheetByName(SFL_DASH);
- if(d&&d.getRange('B2').getValue()===SFL_DASH_TITLE&&d.getRange('I3').getValue()==='sfl-dashboard-v1')return d;
- if(d&&d.getLastRow()>0&&d.getRange('B2').getValue()!==SFL_DASH_TITLE)throw Error('Das vorhandene Blatt Dashboard gehört nicht zu Strong for Life.');
+ if(d&&d.getRange('I3').getValue()==='sfl-dashboard-v1'){
+  if(d.getRange('B2').getValue()!==SFL_DASH_TITLE)d.getRange('B2').setValue(SFL_DASH_TITLE);
+  if(d.getRange('B3').getValue()!==SFL_DASH_SUBTITLE)d.getRange('B3').setValue(SFL_DASH_SUBTITLE);
+  return d;
+ }
+ if(d&&d.getLastRow()>0&&![SFL_DASH_TITLE,SFL_DASH_LEGACY_TITLE].includes(d.getRange('B2').getValue()))throw Error('Das vorhandene Blatt Dashboard gehört nicht zu Strong for Life.');
  if(!d)d=book.insertSheet(SFL_DASH);
  d.setHiddenGridlines(true);d.setTabColor(SFL_HEADER);
  d.setColumnWidth(1,20);[244,110,110,110,116,110].forEach((w,i)=>d.setColumnWidth(i+2,w));
@@ -157,7 +162,7 @@ function ensureDashboard_(book){
  d.setRowHeight(2,34);d.setRowHeight(3,24);d.setRowHeight(4,10);
  d.getRange('B2:G2').setBorder(null,null,true,null,null,null,'#EBCB9A',SpreadsheetApp.BorderStyle.SOLID);
  d.getRange('B2').setValue(SFL_DASH_TITLE).setFontSize(14).setFontWeight('bold').setFontColor('#B6401D');
- d.getRange('B3').setValue('Dashboard').setFontColor('#79543C');
+ d.getRange('B3').setValue(SFL_DASH_SUBTITLE).setFontColor('#79543C');
  // Three summary cards, current weeks, history and last session.
  for(const col of ['B','D','F']){
   const right=String.fromCharCode(col.charCodeAt(0)+1);

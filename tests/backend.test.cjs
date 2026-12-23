@@ -23,14 +23,16 @@ const ct={console,PropertiesService:{getScriptProperties:()=>({getProperty:k=>pr
 vm.createContext(ct);vm.runInContext(fs.readFileSync('Google_Apps_Script.gs','utf8'),ct);const run=x=>vm.runInContext(x,ct);const tabs=JSON.parse(run('JSON.stringify(SFL_TABS)'));for(const t of Object.values(tabs))sheets[t.name]=new Sheet(t.name,t.headers);props.set('SFL_ACCESS_KEY',key);props.set('SFL_SPREADSHEET_ID','fake');
 run('setupStrongForLife()');
 const dashboard=sheets.Dashboard;
-assert.equal(dashboard.getRange('B2').getValue(),"Strong for Life – Birgit's");
+assert.equal(dashboard.getRange('B2').getValue(),"Strong for Life");
+assert.equal(dashboard.getRange('B3').getValue(),"Birgits Trainingsfortschritt");
 assert.equal(dashboard.getRange('I1').getValue(),0);assert.equal(dashboard.getRange('I2').getValue(),5);
 assert.equal(dashboard.getRange('B6').getValue(),'=C18');
 assert.equal(dashboard.getRange('C18').getValue(),'=COUNTIFS(J2:J;">="&B18;J2:J;"<"&B18+7)');
 assert.equal(dashboard.charts.length,1);assert.equal(dashboard.charts[0].range,'B10:C18');
 assert.equal(dashboard.getRange('C27').getValue(),'');
 assert.equal(dashboard.getRange('G27').getValue(),0);
-run('setupStrongForLife()');assert.equal(dashboard.charts.length,1);assert.equal(props.get('SFL_ACCESS_KEY'),key);
+dashboard.getRange('B2').setValue("Strong for Life – Birgit's");dashboard.getRange('B3').setValue('Dashboard');
+run('setupStrongForLife()');assert.equal(dashboard.getRange('B2').getValue(),'Strong for Life');assert.equal(dashboard.getRange('B3').getValue(),'Birgits Trainingsfortschritt');assert.equal(dashboard.charts.length,1);assert.equal(props.get('SFL_ACCESS_KEY'),key);
 const call=(data)=>{ct.data={postData:{contents:JSON.stringify(data)}};return JSON.parse(run('doPost(data)').text)};
 assert.equal(JSON.parse(run('doGet()').text).error,'POST required');
 assert.equal(call({key:'bad'}).error,'Unauthorized');
