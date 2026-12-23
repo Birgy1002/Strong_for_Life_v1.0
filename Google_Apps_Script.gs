@@ -1,4 +1,4 @@
-/* Strong for Life • Google Sheets adapter v1.1.0
+/* Strong for Life • Google Sheets adapter v1.2.0
    Install in a NEW private spreadsheet. Run setupStrongForLife once, then deploy as a web app.
    The generated key lives in script properties, not the repository. */
 const SFL_DEFAULT = {
@@ -94,14 +94,16 @@ const SFL_TABS={
   logs:{name:'Trainingshistorie',headers:['Satz-ID','Einheit-ID','Datum (ISO)','Übungs-ID','Übung','Satz','Blockgewicht (kg)','Wiederholungen','Modus','Einheitsdauer (Sek.)']},
   settings:{name:'Einstellungen',headers:['Schlüssel','Wert']}
 };
-const SFL_HEADER='#214d40';
+const SFL_HEADER='#B6401D';
+const SFL_DASH='Dashboard', SFL_DASH_TITLE="Strong for Life – Birgit's";
 function setupStrongForLife(){
  const active=SpreadsheetApp.getActiveSpreadsheet();if(!active)throw Error('Bitte aus einem neuen Google Sheet öffnen.');
  const props=PropertiesService.getScriptProperties(),previous=props.getProperty(SFL_BOOK);
  if(previous&&previous!==active.getId())throw Error('Dieses Script wurde bereits mit einem anderen Sheet verbunden.');
  props.setProperty(SFL_BOOK,active.getId());
  active.setSpreadsheetTimeZone('Europe/Berlin');
- for(const k of Object.keys(SFL_TABS)){const t=SFL_TABS[k];let s=active.getSheetByName(t.name);if(!s)s=active.insertSheet(t.name);const h=s.getRange(1,1,1,t.headers.length).getValues()[0];if(h.some(Boolean)&&h.some((x,i)=>x!==t.headers[i]))throw Error('Unerwartete Spalten in '+t.name+' – bitte ein neues Sheet verwenden.');s.getRange(1,1,1,t.headers.length).setValues([t.headers]).setBackground(SFL_HEADER).setFontColor('white').setFontWeight('bold').setWrap(true);s.setFrozenRows(1);s.setRowHeight(1,40);s.setTabColor(SFL_HEADER);for(let i=1;i<=t.headers.length;i++)s.setColumnWidth(i,[1,2].includes(i)?174:145);}
+ active.setSpreadsheetLocale('de_DE');
+ for(const k of Object.keys(SFL_TABS)){const t=SFL_TABS[k];let s=active.getSheetByName(t.name);if(!s)s=active.insertSheet(t.name);const h=s.getRange(1,1,1,t.headers.length).getValues()[0];if(h.some(Boolean)&&h.some((x,i)=>x!==t.headers[i]))throw Error('Unerwartete Spalten in '+t.name+' – bitte ein neues Sheet verwenden.');s.getRange(1,1,1,t.headers.length).setValues([t.headers]).setBackground(SFL_HEADER).setFontColor('white').setFontWeight('bold').setWrap(true);s.setFrozenRows(1);s.setHiddenGridlines(true);s.setRowHeight(1,40);s.setTabColor(SFL_HEADER);for(let i=1;i<=t.headers.length;i++)s.setColumnWidth(i,[1,2].includes(i)?174:145);}
  const tabs=bookTabs_(active);
  tabs.exercises.setColumnWidth(2,240);tabs.exercises.setColumnWidth(3,240);tabs.exercises.setColumnWidth(4,365);tabs.exercises.setColumnWidth(5,395);tabs.exercises.setColumnWidth(6,310);tabs.exercises.getRange('B2:F').setWrap(true);
  tabs.logs.setColumnWidth(3,190);tabs.logs.setColumnWidth(5,230);
@@ -109,11 +111,123 @@ function setupStrongForLife(){
  // Defaults only for a completely fresh configuration. Existing plans are not reset.
  if([tabs.exercises,tabs.plan,tabs.settings].every(s=>s.getLastRow()<2))writeConfig_(tabs,SFL_DEFAULT);
  else readConfig_(tabs); // validate headers/config without deleting
+ refreshDashboard_(active,readConfig_(tabs),readLogs_(tabs));
+ // The visible overview comes first, its source history second.
+ active.setActiveSheet(tabs.logs);active.moveActiveSheet(1);
+ active.setActiveSheet(active.getSheetByName(SFL_DASH));active.moveActiveSheet(1);
  let key=props.getProperty(SFL_KEY);
  if(!key){key=Utilities.getUuid().replace(/-/g,'')+Utilities.getUuid().replace(/-/g,'');props.setProperty(SFL_KEY,key);Logger.log('NEUER PRIVATER SCHLÜSSEL: '+key);}
  else Logger.log('Vorhandener Schlüssel bleibt bestehen. Siehe Projekteinstellungen → Skripteigenschaften → '+SFL_KEY+'.');
  Logger.log('Fertig. Bitte das Script als Web-App bereitstellen.');
 }
+// Dashboard: raw logs remain the source of truth. No training data are overwritten.
+// Date serials are calculated from the Berlin calendar so Sunday/Monday and DST match the app.
+function daySerial_(iso){const parts=Utilities.formatDate(new Date(iso),'Europe/Berlin','yyyy-MM-dd').split('-').map(Number);return Date.UTC(parts[0],parts[1]-1,parts[2])/86400000+25569;}
+function dashboardData_(config,logs){
+ const sessions=new Map(),exercises=new Map(config.exercises.map(e=>[e.id,{name:e.name,entries:new Map()}]));
+ for(const l of logs){
+  const ts=Date.parse(l.date);let session=sessions.get(l.sessionId);
+  if(!session){session={id:l.sessionId,date:l.date,ts,sets:0};sessions.set(l.sessionId,session);}
+  if(ts<session.ts){session.ts=ts;session.date=l.date;}session.sets++;
+  if(!exercises.has(l.exerciseId))exercises.set(l.exerciseId,{name:l.exerciseName,entries:new Map()});
+  const entries=exercises.get(l.exerciseId).entries;
+  let entry=entries.get(l.sessionId);
+  if(!entry){entry={ts,weight:null};entries.set(l.sessionId,entry);}
+  entry.ts=Math.min(entry.ts,ts);
+  // Only like-for-like recorded block weights; bodyweight is not a 0 kg block observation.
+  if(l.mode==='block')entry.weight=entry.weight===null?l.weight:Math.max(entry.weight,l.weight);
+ }
+ const sessionRows=[...sessions.values()].sort((a,b)=>a.ts-b.ts||a.id.localeCompare(b.id)).map(g=>[daySerial_(g.date),g.id,g.sets]);
+ const exerciseRows=[...exercises.values()].map(({name,entries})=>{
+  const ordered=[...entries.entries()].sort((a,b)=>a[1].ts-b[1].ts||a[0].localeCompare(b[0]));
+  const weighted=ordered.map(x=>x[1].weight).filter(x=>x!==null);
+  return [safeCell_(name),weighted.length?weighted[0]:'',weighted.length?weighted[weighted.length-1]:'',weighted.length?Math.max(...weighted):'', '',entries.size];
+ });
+ return {sessionRows,exerciseRows};
+}
+function ensureDashboard_(book){
+ let d=book.getSheetByName(SFL_DASH);
+ if(d&&d.getRange('B2').getValue()===SFL_DASH_TITLE&&d.getRange('I3').getValue()==='sfl-dashboard-v1')return d;
+ if(d&&d.getLastRow()>0&&d.getRange('B2').getValue()!==SFL_DASH_TITLE)throw Error('Das vorhandene Blatt Dashboard gehört nicht zu Strong for Life.');
+ if(!d)d=book.insertSheet(SFL_DASH);
+ d.setHiddenGridlines(true);d.setTabColor(SFL_HEADER);
+ d.setColumnWidth(1,20);[244,110,110,110,116,110].forEach((w,i)=>d.setColumnWidth(i+2,w));
+ d.setColumnWidth(8,20);
+ d.getRange('B2:G48').setFontFamily('Arial').setFontSize(10).setFontColor('#392D24').setVerticalAlignment('middle');
+ d.setRowHeight(2,34);d.setRowHeight(3,24);d.setRowHeight(4,10);
+ d.getRange('B2:G2').setBorder(null,null,true,null,null,null,'#EBCB9A',SpreadsheetApp.BorderStyle.SOLID);
+ d.getRange('B2').setValue(SFL_DASH_TITLE).setFontSize(14).setFontWeight('bold').setFontColor('#B6401D');
+ d.getRange('B3').setValue('Dashboard').setFontColor('#79543C');
+ // Three summary cards, current weeks, history and last session.
+ for(const col of ['B','D','F']){
+  const right=String.fromCharCode(col.charCodeAt(0)+1);
+  d.getRange(col+'5:'+right+'7').setBackground(col==='D'?'#FFF0C1':'#FFE6CF');
+  d.getRange(col+'5').setFontColor('#8A421E').setFontWeight('bold');
+  d.getRange(col+'6').setFontWeight('bold').setFontColor('#392D24');
+ }
+ d.getRange('B5').setValue('Diese Woche');
+ d.getRange('B6').setFormula('=C18').setNumberFormat('0');
+ d.getRange('B7').setFormula('="Wochenziel: "&VLOOKUP("weekGoal";Einstellungen!A:B;2;FALSE)').setFontColor('#79543C');
+ d.getRange('D5').setValue('Einheiten gesamt');
+ d.getRange('D6').setFormula('=COUNTA(K2:K)').setNumberFormat('0');
+ d.getRange('F5').setValue('Letzte Einheit');
+ d.getRange('F6').setFormula('=IF(D6=0;"–";MAX(J2:J))').setNumberFormat('dd.mm.yyyy');
+ d.getRange('B9:G9').setBackground('#B6401D').setFontColor('#FFFFFF').setFontWeight('bold');
+ d.getRange('B9').setValue('Trainingshäufigkeit (8 Wochen)');
+ d.getRange('B10:C10').setValues([['Woche ab','Einheiten']]).setBackground('#FFF0C1').setFontWeight('bold');
+ d.getRange('B11').setFormula('=TODAY()-WEEKDAY(TODAY();2)+1-49');
+ for(let row=11;row<=18;row++){
+  if(row>11)d.getRange(row,2).setFormula('=B'+(row-1)+'+7');
+  d.getRange(row,3).setFormula('=COUNTIFS(J2:J;">="&B'+row+';J2:J;"<"&B'+row+'+7)');
+ }
+ d.getRange('B11:B18').setNumberFormat('dd.mm.yyyy');
+ d.getRange('C11:C18').setNumberFormat('0');
+ d.getRange('B18:C18').setBackground('#FFE6CF').setFontWeight('bold');
+ d.setRowHeights(10,12,22);
+ d.getRange('B23:G23').setBackground('#B6401D').setFontColor('#FFFFFF').setFontWeight('bold');
+ d.getRange('B23').setValue('Kraftentwicklung je Übung');
+ d.getRange('B24:G24').merge().setValue('Höchstes Blockgewicht je Einheit (kg), nur bei Zusatzgewicht.').setFontColor('#79543C').setFontStyle('italic');
+ d.getRange('B25:G25').merge().setValue('Start und zuletzt beziehen sich auf die erste bzw. letzte Einheit mit Blockgewicht.').setFontColor('#79543C').setFontStyle('italic');
+ d.getRange('B26:G26').setValues([['Übung','Start (kg)','Zuletzt (kg)','Bestwert (kg)','Änderung (kg)','Einheiten']]).setBackground('#FFF0C1').setFontWeight('bold').setWrap(true);
+ d.setRowHeight(26,32);
+ d.getRange('J1:L1').setValues([['Tag (Berlin)','Einheit-ID','Sätze']]).setFontWeight('bold');
+ d.getRange('J2:J').setNumberFormat('dd.mm.yyyy');d.getRange('K2:K').setNumberFormat('@');
+ // Technical per-session rows are inspectable at the right; keep them out of the reader view.
+ d.hideColumns(9,4);
+ if(!d.getCharts().length)d.insertChart(d.newChart().setChartType(Charts.ChartType.COLUMN).addRange(d.getRange('B10:C18')).setNumHeaders(1).setPosition(10,4,0,0)
+  .setOption('width',430).setOption('height',244).setOption('legend',{position:'none'}).setOption('colors',['#B6401D'])
+  .setOption('backgroundColor','#FFF9F0').setOption('fontName','Arial').setOption('fontSize',10)
+  .setOption('hAxis',{format:'dd.MM.',gridlines:{color:'transparent'},minorGridlines:{color:'transparent'}})
+  .setOption('vAxis',{minValue:0,format:'0',gridlines:{color:'#F0E7DB'}}).build());
+ d.getRange('I3').setValue('sfl-dashboard-v1');
+ return d;
+}
+function refreshDashboard_(book,config,logs){
+ const d=ensureDashboard_(book),data=dashboardData_(config,logs);
+ const oldSessions=Number(d.getRange('I1').getValue())||0,oldExercises=Number(d.getRange('I2').getValue())||0;
+ const need=Math.max(48,data.sessionRows.length+1,data.exerciseRows.length+27,oldSessions+1,oldExercises+27);
+ if(need>d.getMaxRows())d.insertRowsAfter(d.getMaxRows(),need-d.getMaxRows());
+ if(data.sessionRows.length)d.getRange(2,10,data.sessionRows.length,3).setValues(data.sessionRows);
+ if(oldSessions>data.sessionRows.length)d.getRange(2+data.sessionRows.length,10,oldSessions-data.sessionRows.length,3).clearContent();
+ if(data.exerciseRows.length){
+  const r=d.getRange(27,2,data.exerciseRows.length,6);r.setValues(data.exerciseRows).setFontFamily('Arial').setFontSize(10).setFontColor('#392D24').setVerticalAlignment('middle').setWrap(true);
+  r.setBackgrounds(data.exerciseRows.map((_,i)=>Array(6).fill(i%2?'#FFF8EC':'#FFFFFF')));
+  d.getRange(27,3,data.exerciseRows.length,4).setNumberFormat('0.00');
+  d.getRange(27,7,data.exerciseRows.length,1).setNumberFormat('0');
+  d.getRange(27,6,data.exerciseRows.length,1).setFormulas(data.exerciseRows.map((_,i)=>{const n=27+i;return ['=IF(COUNT(C'+n+':D'+n+')<2;"";D'+n+'-C'+n+')'];}));
+  d.setRowHeights(27,data.exerciseRows.length,30);
+ }
+ if(oldExercises>data.exerciseRows.length)d.getRange(27+data.exerciseRows.length,2,oldExercises-data.exerciseRows.length,6).clearContent();
+ d.getRange('I1:I2').setValues([[data.sessionRows.length],[data.exerciseRows.length]]);
+}
+function refreshStrongForLifeDashboard(){
+ const book=SpreadsheetApp.getActiveSpreadsheet();if(!book)throw Error('Bitte im Strong-for-Life-Sheet ausführen.');
+ const props=PropertiesService.getScriptProperties();
+ if(props.getProperty(SFL_BOOK)!==book.getId())throw Error('Bitte zuerst setupStrongForLife ausführen.');
+ const lock=LockService.getScriptLock();if(!lock.tryLock(20000))throw Error('Synchronisierung läuft. Bitte erneut versuchen.');
+ try{const tabs=bookTabs_(book);refreshDashboard_(book,readConfig_(tabs),readLogs_(tabs));SpreadsheetApp.flush();}finally{lock.releaseLock();}
+}
+function onOpen(){SpreadsheetApp.getUi().createMenu('Strong for Life').addItem('Dashboard aktualisieren','refreshStrongForLifeDashboard').addToUi();}
 function bookTabs_(book){const tabs={};for(const k of Object.keys(SFL_TABS)){const t=SFL_TABS[k],s=book.getSheetByName(t.name);if(!s)throw Error('Fehlendes Blatt: '+t.name);const h=s.getRange(1,1,1,t.headers.length).getValues()[0];if(h.some((v,i)=>v!==t.headers[i]))throw Error('Spaltenüberschriften geändert: '+t.name);tabs[k]=s;}return tabs;}
 function getRows_(sheet,n){const last=sheet.getLastRow();if(last<2)return [];return sheet.getRange(2,1,last-1,n).getValues().filter(row=>row.some(v=>v!==''));}
 function plain_(x){return String(x==null?'':x);}
@@ -167,7 +281,7 @@ function doPost(e){
  if(p.action!=='sync'||!Array.isArray(p.logs)||p.logs.length>300||!p.logs.every(validLog_)||new Set(p.logs.map(l=>l.id)).size!==p.logs.length||(p.config!==null&&!validConfig_(p.config)))return answer_({ok:false,error:'Invalid request'});
  const lock=LockService.getScriptLock();if(!lock.tryLock(20000))return answer_({ok:false,error:'Busy'});
  try {
-  const tabs=bookTabs_(SpreadsheetApp.openById(props.getProperty(SFL_BOOK)));
+  const book=SpreadsheetApp.openById(props.getProperty(SFL_BOOK)),tabs=bookTabs_(book);
   let config=readConfig_(tabs),revision=revision_(config),logs=readLogs_(tabs),conflict=false;
   const existing=new Map(logs.map(l=>[l.id,l]));
   // A repeated request is safe: never append the same set twice.
@@ -176,6 +290,9 @@ function doPost(e){
   if(p.config!==null){if(p.base!==revision){conflict=revision_(p.config)!==revision;}else{writeConfig_(tabs,p.config);config=readConfig_(tabs);revision=revision_(config);}}
   const fresh=p.logs.filter(l=>!existing.has(l.id));
   if(fresh.length){const rows=fresh.map(l=>[l.id,l.sessionId,l.date,l.exerciseId,safeCell_(l.exerciseName),l.set,l.weight,l.reps,l.mode,l.duration]);const start=tabs.logs.getLastRow()+1;const need=start+rows.length-1;if(need>tabs.logs.getMaxRows())tabs.logs.insertRowsAfter(tabs.logs.getMaxRows(),need-tabs.logs.getMaxRows());tabs.logs.getRange(start,1,rows.length,5).setNumberFormat('@');tabs.logs.getRange(start,1,rows.length,10).setValues(rows);logs=logs.concat(fresh);}
+  SpreadsheetApp.flush();
+  // Dashboard errors must never turn a successfully persisted sync into a data failure.
+  try{refreshDashboard_(book,config,logs);}catch(error){console.error('Strong for Life dashboard: '+error.message);}
   SpreadsheetApp.flush();
   return answer_({ok:true,config,revision,logs,accepted:p.logs.map(l=>l.id),conflict});
  }catch(error){console.error('Strong for Life sync: '+error.message);return answer_({ok:false,error:'Server error'});}finally{lock.releaseLock();}
