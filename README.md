@@ -1,6 +1,10 @@
-# Strong for Life · Version 1.2.0
+# Strong for Life · Version 1.3.0
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## Update von Version 1.2.0
+
+Warme Orange- und Gelbtöne, neue Startseite mit Wochenziel-Ring und neu eingefärbtes Hantelsymbol. Alle fünf Animationen sowie Trainingslogik, Datenspeicherung und Google-Sheet-Schnittstelle bleiben unverändert. Die App-Adresse und Manifest-ID bleiben identisch; ein vorhandenes Homescreen-Icon kann vom Betriebssystem länger zwischengespeichert bleiben.
 
 ## Update von Version 1.1.0
 

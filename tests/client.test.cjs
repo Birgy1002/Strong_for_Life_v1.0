@@ -7,6 +7,14 @@ const ct={console,URL,Blob,AbortSignal,crypto:crypto.webcrypto,localStorage:{get
 vm.createContext(ct);vm.runInContext(fs.readFileSync('app.js','utf8'),ct);
 const run=x=>vm.runInContext(x,ct),get=x=>JSON.parse(run('JSON.stringify('+x+')'));
 assert.match(select('#app').innerHTML,/Dein Krafttraining/);
+assert.match(select('#app').innerHTML,/Ein Stück <span>stärker/);
+assert.match(select('#app').innerHTML,/goal-ring/);
+assert.match(select('#app').innerHTML,/0 von 2 Einheiten diese Woche/);
+assert.match(select('#app').innerHTML,/Noch 2 Einheiten/);
+assert.match(select('#app').innerHTML,/data-action="start"/);
+assert.match(select('#app').innerHTML,/data-action="short"/);
+assert.equal(run('VERSION'),'1.3.0');
+
 assert.equal(run('validConfig(DEFAULT_CONFIG)'),true);
 assert.equal(run('DEFAULT_EX.length'),5);
 assert.match(run('DEFAULT_EX[0].setup'),/NOHRD 6-1.*Rücken zum SlimBeam/);
@@ -58,12 +66,12 @@ assert.equal(reloaded.dirty,true);
 run('start(true)');assert.equal(run('state.draft.items.length'),5);run('renderTraining()');assert.match(select('#app').innerHTML,/media\/squat\.mp4/);assert.doesNotMatch(select('#app').innerHTML,/https:\/\/www.nohrd.com/);assert.equal(run('currentItem().sets[0].mode'),'block');
 for(let i=0;i<5;i++){run('state.draft.index='+i+';currentItem().sets[0].reps=10;currentItem().sets[0].weight='+(i?5:0)+';setComplete(0)');}
 assert.equal(run('totalDone()'),5);run('saveTraining()');
-assert.equal(run('state.logs.length'),5);assert.equal(run('sessionGroups().length'),1);assert.equal(run('state.pending.length'),5);assert.equal(run('weekCount()'),1);
+assert.equal(run('state.logs.length'),5);assert.equal(run('sessionGroups().length'),1);assert.equal(run('state.pending.length'),5);assert.equal(run('weekCount()'),1);run('renderHome()');assert.match(select('#app').innerHTML,/Noch 1 Einheit/);assert.match(select('#app').innerHTML,/--goal-progress:50%/);
 run('start(false);state.draft.index=2;currentItem().sets[0].weight=7.5;currentItem().sets[0].reps=11;setComplete(0);save()');
 assert.equal(run('currentItem().sets[1].weight'),7.5);assert.equal(run('currentItem().sets[1].reps'),11);
 let saved=JSON.parse(store.get('sfl-data-v1'));assert.equal(saved.draft.items[2].sets[0].done,true);
 run('saveTraining()');assert.equal(run('state.logs.length'),6);
-assert.equal(run('sessionGroups().length'),2);
+assert.equal(run('sessionGroups().length'),2);run('renderHome()');assert.match(select('#app').innerHTML,/Geschafft!/);assert.match(select('#app').innerHTML,/--goal-progress:100%/);
 run('renderProgress()');assert.match(select('#app').innerHTML,/Trainingshistorie/);
 run('move("row",-1)');assert.equal(run('state.config.plan[1].exerciseId'),'row');
 let response={ok:true,config:get('state.config'),revision:'revision1',logs:get('state.logs'),accepted:get('state.pending'),conflict:false};
