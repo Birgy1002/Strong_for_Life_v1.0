@@ -1,47 +1,47 @@
-/* Strong for Life • Google Sheets adapter v1.0.0
+/* Strong for Life • Google Sheets adapter v1.1.0
    Install in a NEW private spreadsheet. Run setupStrongForLife once, then deploy as a web app.
    The generated key lives in script properties, not the repository. */
 const SFL_DEFAULT = {
   "exercises": [
     {
       "id": "squat",
-      "name": "Kniebeugen",
+      "name": "Kniebeuge (Cable Squat)",
       "muscle": "Oberschenkel · Gesäß",
-      "setup": "Zunächst ohne Zusatzgewicht; später tiefer Seilzug, Griffe vor dem Körper.",
-      "notes": "Kontrolliert beugen und aufrichten. Die belastete Variante zunächst mit geringem Widerstand ausprobieren.",
-      "video": "https://fitgirlnikki.com/2018/06/04/cable-goblet-squats-with-v-grip-attachment/"
+      "setup": "NOHRD 6-1: Butterfly ganz unten. Rücken zum SlimBeam, beide Griffe seitlich hinter der Hüfte, Füße etwa schulterbreit. Seile unter leichter Spannung.",
+      "notes": "Knie und Hüfte kontrolliert beugen, ganzer Fuß am Boden, Knie in Richtung der Zehen. Gegen den Zug wieder aufstehen. Nur so tief wie sicher und schmerzfrei möglich. Beginne mit sehr leichtem Widerstand; die Arme bleiben lang, nicht nach hinten ziehen.",
+      "video": "https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=53"
     },
     {
       "id": "hinge",
       "name": "Hüftbeuge (Romanian Deadlift)",
       "muscle": "Gesäß · hintere Oberschenkel · Rückenstrecker",
-      "setup": "Tiefer Seilzug. Griffvariante und Abstand zum Gerät vor dem Training prüfen.",
-      "notes": "Erst das Hüftscharnier ohne oder mit sehr leichtem Widerstand erlernen; Rücken in neutraler Position. Video zeigt ein anderes Seilzuggerät.",
-      "video": "https://www.youtube.com/watch?v=8YSRjsClDhY"
+      "setup": "Butterfly ganz unten. Blick zum SlimBeam, beide Griffe vor den Oberschenkeln, hüftbreiter Stand. Abstand so wählen, dass die Seile gespannt bleiben und du stabil stehst.",
+      "notes": "Knie leicht beugen und den Winkel weitgehend beibehalten. Gesäß nach hinten schieben, Oberkörper aus der Hüfte neigen, Rücken neutral und Arme lang lassen. Mit der Hüftstreckung wieder aufrichten. Weniger Kniebeugung als bei NOHRD 6-4; Video zeigt diese RDL-Variante am Kabelzug.",
+      "video": "https://www.youtube.com/watch?v=1eu-x_DpoVI"
     },
     {
       "id": "row",
       "name": "Rudern im Stehen",
       "muscle": "Rücken · hintere Schultern · Bizeps",
-      "setup": "Mittlere Seilzughöhe, beide Griffe, stabiler Schrittstand.",
-      "notes": "Ellbogen kontrolliert zurückführen. Rumpf bleibt ruhig. Keine ruckartige Bewegung.",
-      "video": "https://www.youtube.com/watch?v=9LIoy2M_io0"
+      "setup": "NOHRD 2-0: Butterfly etwa auf Brusthöhe. Blick zum SlimBeam, beide Griffe, stabiler Schrittstand.",
+      "notes": "Beide Ellbogen am Körper nach hinten führen, Schulterblätter kontrolliert zusammenführen. Langsam zurück. Rumpf bleibt ruhig, ohne Schwung.",
+      "video": "https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=14"
     },
     {
       "id": "chest",
       "name": "Brustdrücken",
       "muscle": "Brust · vordere Schultern · Trizeps",
-      "setup": "Seilzüge auf Brusthöhe, Rücken zum Gerät, stabiler Schrittstand.",
-      "notes": "Beide Griffe kontrolliert nach vorne drücken und langsam zurückführen.",
-      "video": "https://www.youtube.com/watch?v=wvQCsEBkEZ8"
+      "setup": "NOHRD 1-0: Butterfly auf Brusthöhe. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand.",
+      "notes": "Beide Griffe kontrolliert nach vorne drücken und langsam zur Ausgangsposition zurückführen. Schultern entspannt lassen, Rumpf stabil halten.",
+      "video": "https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=2"
     },
     {
       "id": "shoulder",
       "name": "Schulterdrücken",
       "muscle": "Schultern · Trizeps",
-      "setup": "Tiefer Seilzug, Rücken zum Gerät, beide Griffe.",
-      "notes": "Über Kopf nur im schmerzfreien Bewegungsbereich drücken. Nicht ins Hohlkreuz ausweichen.",
-      "video": "https://www.fittr.com/exercise-video/cable-standing-shoulder-press-107/"
+      "setup": "NOHRD 4-1: Butterfly ganz unten. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand. Griffe auf Schulterhöhe beginnen.",
+      "notes": "Beide Griffe über Kopf drücken und kontrolliert zurückführen. Nur im schmerzfreien Bewegungsbereich, nicht ins Hohlkreuz ausweichen.",
+      "video": "https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=37"
     }
   ],
   "plan": [

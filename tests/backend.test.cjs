@@ -17,7 +17,7 @@ assert.equal(JSON.parse(run('doGet()').text).error,'POST required');
 assert.equal(call({key:'bad'}).error,'Unauthorized');
 const log={id:'s1',sessionId:'session1',date:'2026-12-23T12:00:00.000Z',exerciseId:'row',exerciseName:'Rudern im Stehen',set:1,weight:7.5,reps:10,mode:'block',duration:600};
 let response=call({action:'sync',key,base:null,config:null,logs:[log]});
-assert.equal(response.ok,true);assert.equal(response.logs.length,1);assert.equal(response.accepted[0],'s1');assert.equal(response.config.exercises.length,5);
+assert.equal(response.ok,true);assert.equal(response.logs.length,1);assert.equal(response.accepted[0],'s1');assert.equal(response.config.exercises.length,5);assert.match(response.config.exercises[0].setup,/NOHRD 6-1/);assert.match(response.config.exercises[0].video,/#page=53$/);assert.match(response.config.exercises[1].video,/1eu-x_DpoVI$/);
 response=call({action:'sync',key,base:response.revision,config:null,logs:[log]});assert.equal(response.logs.length,1);assert.equal(sheets['Trainingshistorie'].getLastRow(),2);
 assert.equal(call({action:'sync',key,base:response.revision,config:null,logs:[{...log,weight:8}]}).error,'Conflicting set ID');
 const next={...response.config,settings:{...response.config.settings,weekGoal:3}};

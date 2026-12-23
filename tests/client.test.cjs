@@ -8,7 +8,39 @@ vm.createContext(ct);vm.runInContext(fs.readFileSync('app.js','utf8'),ct);
 const run=x=>vm.runInContext(x,ct),get=x=>JSON.parse(run('JSON.stringify('+x+')'));
 assert.match(select('#app').innerHTML,/Dein Krafttraining/);
 assert.equal(run('validConfig(DEFAULT_CONFIG)'),true);
-run('start(true)');assert.equal(run('state.draft.items.length'),5);
+assert.equal(run('DEFAULT_EX.length'),5);
+assert.match(run('DEFAULT_EX[0].setup'),/NOHRD 6-1.*Rücken zum SlimBeam/);
+assert.match(run('DEFAULT_EX[0].video'),/#page=53$/);
+assert.match(run('videoLink(DEFAULT_EX[0])'),/NOHRD-Originalanleitung \(PDF\)/);
+assert.match(run('videoLink(DEFAULT_EX[1])'),/Übungsvideo öffnen/);
+assert.match(run('DEFAULT_EX[1].video'),/1eu-x_DpoVI$/);
+run('var legacyTest=clone(DEFAULT_CONFIG);legacyTest.exercises=clone(LEGACY_EX);legacyTest.exercises[2].setup="Meine individuelle Ruderhöhe";legacyTest.settings.weekGoal=3;legacyTest.plan[0].sets=1;');
+assert.equal(run('upgradeStockExercises(legacyTest)'),true);
+assert.equal(run('legacyTest.exercises[0].setup'),run('DEFAULT_EX[0].setup'));
+assert.equal(run('legacyTest.exercises[1].video'),run('DEFAULT_EX[1].video'));
+assert.equal(run('legacyTest.exercises[2].setup'),'Meine individuelle Ruderhöhe');
+assert.equal(run('legacyTest.plan[0].sets'),1);
+assert.equal(run('legacyTest.settings.weekGoal'),3);
+assert.equal(run('upgradeStockExercises(legacyTest)'),false);
+assert.equal(run('validConfig(legacyTest)'),true);
+// Simulate reopening an installed v1.0 app, including a custom exercise and a saved draft.
+const previousConfig=get('DEFAULT_CONFIG');previousConfig.exercises=get('LEGACY_EX');previousConfig.exercises[2].setup='Persönliche Ruderhöhe';previousConfig.settings.weekGoal=3;
+const previousLog={id:'old-log',sessionId:'old-session',exerciseId:'squat',exerciseName:'Kniebeugen',date:new Date().toISOString(),set:1,weight:0,reps:10,mode:'body',duration:120};
+const previousDraft={id:'old-draft',started:Date.now(),index:0,items:[{exercise:previousConfig.exercises[0],plan:previousConfig.plan[0],sets:[{id:'old-set',weight:0,reps:8,mode:'body',done:false}]}]};
+const previousState={config:previousConfig,logs:[previousLog],pending:['old-log'],draft:previousDraft,dirty:false,revision:null,lastSync:null,conflict:null};
+const previousStore=new Map([['sfl-data-v1',JSON.stringify(previousState)]]);
+const upgradeContext={...ct,localStorage:{getItem:k=>previousStore.get(k),setItem:(k,v)=>previousStore.set(k,v),removeItem:k=>previousStore.delete(k)}};
+vm.createContext(upgradeContext);vm.runInContext(fs.readFileSync('app.js','utf8'),upgradeContext);
+const reloaded=JSON.parse(previousStore.get('sfl-data-v1'));
+assert.match(reloaded.config.exercises[0].setup,/NOHRD 6-1/);
+assert.equal(reloaded.config.exercises[2].setup,'Persönliche Ruderhöhe');
+assert.equal(reloaded.config.settings.weekGoal,3);
+assert.deepEqual(reloaded.logs,previousState.logs);
+assert.deepEqual(reloaded.pending,previousState.pending);
+assert.deepEqual(reloaded.draft,previousDraft);
+assert.equal(reloaded.dirty,true);
+
+run('start(true)');assert.equal(run('state.draft.items.length'),5);assert.equal(run('currentItem().sets[0].mode'),'block');
 for(let i=0;i<5;i++){run('state.draft.index='+i+';currentItem().sets[0].reps=10;currentItem().sets[0].weight='+(i?5:0)+';setComplete(0)');}
 assert.equal(run('totalDone()'),5);run('saveTraining()');
 assert.equal(run('state.logs.length'),5);assert.equal(run('sessionGroups().length'),1);assert.equal(run('state.pending.length'),5);assert.equal(run('weekCount()'),1);
@@ -26,6 +58,21 @@ run('conn={url:"https://script.google.com/macros/s/TEST/exec",key:"test-token-on
  assert.equal(request.opts.method,'POST');assert.equal(request.opts.credentials,'omit');assert.ok(request.url.endsWith('/exec'));assert.equal(JSON.parse(request.opts.body).key,'test-token-only-not-real-123456');
  run('state.config.settings.weekGoal=3;state.dirty=true;save()');response={...response,config:{...response.config,settings:{...response.config.settings,weekGoal:4}},revision:'revision2',conflict:true,accepted:[]};
  await run('sync()');assert.equal(run('state.config.settings.weekGoal'),3);assert.equal(run('state.conflict.config.settings.weekGoal'),4);
- response={...response,conflict:false};run('chooseConfig(true)');assert.equal(run('state.config.settings.weekGoal'),4);
- console.log('PASS client logic: default plan, short training, sessions, carry-forward, saved draft, partial training, reorder, sync/ID merge and conflict.');
+ response={...response,conflict:false};run('chooseConfig(true)');assert.equal(run('state.config.settings.weekGoal'),4);await new Promise(setImmediate);
+ // Old server defaults are upgraded without throwing away settings or history.
+ const oldRemote={...response.config,exercises:get('LEGACY_EX'),settings:{...response.config.settings,weekGoal:5}};
+ response={...response,config:oldRemote,revision:'old-default-revision',conflict:false};
+ let upgradeSent=false;
+ ct.fetch=async (url,opts)=>{
+  const body=JSON.parse(opts.body);
+  if(body.config){upgradeSent=true;response={...response,config:body.config,revision:'updated-default-revision'};}
+  return {ok:true,json:async()=>response};
+ };
+ run('state.dirty=false');await run('sync()');await new Promise(setImmediate);
+ assert.equal(upgradeSent,true);
+ assert.equal(run('state.config.exercises[0].setup'),run('DEFAULT_EX[0].setup'));
+ assert.equal(run('state.config.settings.weekGoal'),5);
+ assert.equal(run('state.dirty'),false);
+ assert.equal(run('state.logs.length'),6);
+ console.log('PASS client logic: SlimBeam defaults, non-destructive upgrade, guide labels, training mode, sessions, saved draft, sync/ID merge and conflict.');
 })().catch(e=>{console.error(e);process.exit(1)});
