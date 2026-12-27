@@ -13,12 +13,21 @@ assert.match(select('#app').innerHTML,/0 von 2 Einheiten diese Woche/);
 assert.match(select('#app').innerHTML,/Noch 2 Einheiten/);
 assert.match(select('#app').innerHTML,/data-action="start"/);
 assert.match(select('#app').innerHTML,/data-action="short"/);
-assert.equal(run('VERSION'),'1.4.1');
+assert.equal(run('VERSION'),'1.4.2');
 
 assert.equal(run('validConfig(DEFAULT_CONFIG)'),true);
 assert.equal(run('DEFAULT_EX.length'),5);
-assert.match(run('DEFAULT_EX[0].setup'),/NOHRD 6-1.*Rücken zum SlimBeam/);
-assert.match(run('DEFAULT_EX[0].video'),/#page=53$/);
+assert.match(run('DEFAULT_EX[0].setup'),/NOHRD 6-0.*Butterfly ganz unten.*Blick zum SlimBeam/);
+assert.match(run('DEFAULT_EX[0].video'),/#page=52$/);
+assert.match(run('DEFAULT_EX[4].setup'),/Taillenhöhe/);
+assert.match(run('videoLink(DEFAULT_EX[0])'),/andere Zughöhe/);
+assert.match(run('videoLink(DEFAULT_EX[4])'),/andere Zughöhe/);
+run('var previousStock=clone(DEFAULT_CONFIG);previousStock.exercises[0]=clone(PREVIOUS_EX[0]);previousStock.exercises[4]=clone(PREVIOUS_EX[1]);');
+assert.equal(run('upgradeStockExercises(previousStock)'),true);
+assert.deepEqual(get('previousStock'),get('DEFAULT_CONFIG'));
+run('previousStock.exercises[0]=clone(PREVIOUS_EX[0]);previousStock.exercises[0].setup="Meine Variante";');
+assert.equal(run('upgradeStockExercises(previousStock)'),false);
+assert.equal(run('previousStock.exercises[0].setup'),'Meine Variante');
 assert.match(run('videoLink(DEFAULT_EX[0])'),/NOHRD-Originalanleitung \(PDF\)/);
 assert.match(run('videoLink(DEFAULT_EX[1])'),/Übungsvideo öffnen/);
 assert.match(run('DEFAULT_EX[1].video'),/1eu-x_DpoVI$/);
@@ -55,7 +64,7 @@ const previousStore=new Map([['sfl-data-v1',JSON.stringify(previousState)]]);
 const upgradeContext={...ct,localStorage:{getItem:k=>previousStore.get(k),setItem:(k,v)=>previousStore.set(k,v),removeItem:k=>previousStore.delete(k)}};
 vm.createContext(upgradeContext);vm.runInContext(fs.readFileSync('app.js','utf8'),upgradeContext);
 const reloaded=JSON.parse(previousStore.get('sfl-data-v1'));
-assert.match(reloaded.config.exercises[0].setup,/NOHRD 6-1/);
+assert.match(reloaded.config.exercises[0].setup,/NOHRD 6-0/);
 assert.equal(reloaded.config.exercises[2].setup,'Persönliche Ruderhöhe');
 assert.equal(reloaded.config.settings.weekGoal,3);
 assert.deepEqual(reloaded.logs,previousState.logs);
@@ -113,7 +122,8 @@ run('conn={url:"https://script.google.com/macros/s/TEST/exec",key:"test-token-on
  await run('sync()');assert.equal(run('state.config.settings.weekGoal'),3);assert.equal(run('state.conflict.config.settings.weekGoal'),4);
  response={...response,conflict:false};run('chooseConfig(true)');assert.equal(run('state.config.settings.weekGoal'),4);await new Promise(setImmediate);
  // Old server defaults are upgraded without throwing away settings or history.
- const oldRemote={...response.config,exercises:get('LEGACY_EX'),settings:{...response.config.settings,weekGoal:5}};
+ const previousRemote=get('DEFAULT_EX');previousRemote[0]=get('PREVIOUS_EX[0]');previousRemote[4]=get('PREVIOUS_EX[1]');
+ const oldRemote={...response.config,exercises:previousRemote,settings:{...response.config.settings,weekGoal:5}};
  response={...response,config:oldRemote,revision:'old-default-revision',conflict:false};
  let upgradeSent=false;
  ct.fetch=async (url,opts)=>{

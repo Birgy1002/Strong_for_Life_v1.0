@@ -1,6 +1,10 @@
-# Strong for Life · Version 1.4.1
+# Strong for Life · Version 1.4.2
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## Update von Version 1.4.1
+
+Kniebeuge mit Blick zum SlimBeam und tiefem Zug (persönliche Variante nach NOHRD 6-0), Schulterdrücken mit Zug auf Taillenhöhe wie auf dem Übungsplakat. Beide Animationen und Übungsbeschreibungen wurden angepasst; die übrigen drei Übungen bleiben unverändert. Unveränderte frühere Standardübungen werden automatisch auch beim Sync aktualisiert. Eigene Varianten, Plan, Einstellungen, Verlauf und begonnene Einheiten bleiben erhalten. Die PDFs zeigen teilweise andere Zughöhen; deshalb sind sie weiterhin nur optional und entsprechend gekennzeichnet. Die bestehende Google-Sheet-Bereitstellung muss nicht geändert werden. Frühere Gewichte der beiden Übungen sind wegen der geänderten Seilführung nur eingeschränkt vergleichbar.
 
 ## Update von Version 1.3.0
 
@@ -61,7 +65,7 @@ Der Schlüssel wird im Browser-Speicher des jeweiligen Geräts abgelegt (nicht i
 - Export in Einstellungen regelmäßig als zusätzliche Sicherung nutzen. Er enthält keinen Zugangsschlüssel.
 - Das Wochenziel zählt jede gespeicherte Einheit, auch eine bewusst abgespeicherte Teil-/Kurzeinheit. Der Kraftverlauf zeigt das höchste notierte Zusatzgewicht pro Übung und Einheit; es ist keine Messung der tatsächlichen Kraft, und Griff-/Übersetzungsänderungen verfälschen den Vergleich.
 - Keine automatische Bluetooth-Verbindung zum SlimBeam. Gewicht am Gewichtsblock manuell erfassen und Griff-/Übersetzung je Übung in der Einstellung festhalten. 0 kg = kein notiertes Zusatzgewicht.
-- Die Übungen sind auf den SlimBeam abgestimmt: Kniebeuge NOHRD 6-1, Rudern 2-0, Brustdrücken 1-0, Schulterdrücken 4-1. Die Hüftbeuge ist ein Romanian Deadlift (weniger Kniebeugung als NOHRD 6-4) mit einem passenden allgemeinen Kabelzug-Video. Die optionalen externen Links führen bei den übrigen Übungen direkt zur jeweiligen Seite im NOHRD-Trainingsbuch. Die Übungsausführung wurde nicht am eigenen Gerät praktisch überprüft; mit geringem Widerstand einsteigen.
+- Die Übungen sind auf den SlimBeam abgestimmt: Kniebeuge als tiefe Zugvariante nach NOHRD 6-0, Rudern 2-0, Brustdrücken 1-0, Schulterdrücken mit Zug auf Taillenhöhe wie auf dem NOHRD-Plakat. Die Hüftbeuge ist ein Romanian Deadlift (weniger Kniebeugung als NOHRD 6-4) mit einem passenden allgemeinen Kabelzug-Video. Die optionalen externen Links führen bei den übrigen Übungen direkt zur jeweiligen Seite im NOHRD-Trainingsbuch. Die Übungsausführung wurde nicht am eigenen Gerät praktisch überprüft; mit geringem Widerstand einsteigen.
 
 ## 4. Prüfstand dieser Version
 `node tests/client.test.cjs` und `node tests/backend.test.cjs` prüfen die Client-Logik und die Apps-Script-Schnittstelle mit simulierten Browser- bzw. Google-Diensten (keine echten Zugangsdaten). Diese Tests sind bestanden; die Dashboard-Erstellung und -Aktualisierung wurden mit simulierten Google-Diensten getestet, nicht in einem echten Google Sheet. Live-Synchronisation, Installation auf dem iPhone und die Übungsausführung am eigenen SlimBeam sind deshalb noch einmal praktisch zu prüfen.

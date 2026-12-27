@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.4.1', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
+const VERSION='1.4.2', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
 const LEGACY_EX=[
  {"id":"squat","name":"Kniebeugen","muscle":"Oberschenkel · Gesäß","setup":"Zunächst ohne Zusatzgewicht; später tiefer Seilzug, Griffe vor dem Körper.","notes":"Kontrolliert beugen und aufrichten. Die belastete Variante zunächst mit geringem Widerstand ausprobieren.","video":"https://fitgirlnikki.com/2018/06/04/cable-goblet-squats-with-v-grip-attachment/"},
  {"id":"hinge","name":"Hüftbeuge (Romanian Deadlift)","muscle":"Gesäß · hintere Oberschenkel · Rückenstrecker","setup":"Tiefer Seilzug. Griffvariante und Abstand zum Gerät vor dem Training prüfen.","notes":"Erst das Hüftscharnier ohne oder mit sehr leichtem Widerstand erlernen; Rücken in neutraler Position. Video zeigt ein anderes Seilzuggerät.","video":"https://www.youtube.com/watch?v=8YSRjsClDhY"},
@@ -7,21 +7,25 @@ const LEGACY_EX=[
  {"id":"chest","name":"Brustdrücken","muscle":"Brust · vordere Schultern · Trizeps","setup":"Seilzüge auf Brusthöhe, Rücken zum Gerät, stabiler Schrittstand.","notes":"Beide Griffe kontrolliert nach vorne drücken und langsam zurückführen.","video":"https://www.youtube.com/watch?v=wvQCsEBkEZ8"},
  {"id":"shoulder","name":"Schulterdrücken","muscle":"Schultern · Trizeps","setup":"Tiefer Seilzug, Rücken zum Gerät, beide Griffe.","notes":"Über Kopf nur im schmerzfreien Bewegungsbereich drücken. Nicht ins Hohlkreuz ausweichen.","video":"https://www.fittr.com/exercise-video/cable-standing-shoulder-press-107/"}
 ];
-const DEFAULT_EX=[
+const PREVIOUS_EX=[
  {"id":"squat","name":"Kniebeuge (Cable Squat)","muscle":"Oberschenkel · Gesäß","setup":"NOHRD 6-1: Butterfly ganz unten. Rücken zum SlimBeam, beide Griffe seitlich hinter der Hüfte, Füße etwa schulterbreit. Seile unter leichter Spannung.","notes":"Knie und Hüfte kontrolliert beugen, ganzer Fuß am Boden, Knie in Richtung der Zehen. Gegen den Zug wieder aufstehen. Nur so tief wie sicher und schmerzfrei möglich. Beginne mit sehr leichtem Widerstand; die Arme bleiben lang, nicht nach hinten ziehen.","video":"https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=53"},
+ {"id":"shoulder","name":"Schulterdrücken","muscle":"Schultern · Trizeps","setup":"NOHRD 4-1: Butterfly ganz unten. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand. Griffe auf Schulterhöhe beginnen.","notes":"Beide Griffe über Kopf drücken und kontrolliert zurückführen. Nur im schmerzfreien Bewegungsbereich, nicht ins Hohlkreuz ausweichen.","video":"https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=37"}
+];
+const DEFAULT_EX=[
+ {"id":"squat","name":"Kniebeuge (Cable Squat)","muscle":"Oberschenkel · Gesäß","setup":"Variante nach NOHRD 6-0 mit tiefem Zug: Butterfly ganz unten. Blick zum SlimBeam, beide Griffe vor dem Körper, Arme lang, Füße etwa schulterbreit. Abstand so wählen, dass die Seile gespannt bleiben und du stabil stehst.","notes":"Knie und Hüfte kontrolliert beugen, Gesäß nach hinten führen. Ganzer Fuß bleibt am Boden, Knie in Richtung der Zehen. Aus den Beinen gegen den Zug wieder aufrichten. Arme bleiben lang; nicht an den Griffen hochziehen. Nur so tief wie sicher und schmerzfrei möglich. Mit leichtem Widerstand beginnen.","video":"https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=52"},
  {"id":"hinge","name":"Hüftbeuge (Romanian Deadlift)","muscle":"Gesäß · hintere Oberschenkel · Rückenstrecker","setup":"Butterfly ganz unten. Blick zum SlimBeam, beide Griffe vor den Oberschenkeln, hüftbreiter Stand. Abstand so wählen, dass die Seile gespannt bleiben und du stabil stehst.","notes":"Knie leicht beugen und den Winkel weitgehend beibehalten. Gesäß nach hinten schieben, Oberkörper aus der Hüfte neigen, Rücken neutral und Arme lang lassen. Mit der Hüftstreckung wieder aufrichten. Weniger Kniebeugung als bei NOHRD 6-4; Video zeigt diese RDL-Variante am Kabelzug.","video":"https://www.youtube.com/watch?v=1eu-x_DpoVI"},
  {"id":"row","name":"Rudern im Stehen","muscle":"Rücken · hintere Schultern · Bizeps","setup":"NOHRD 2-0: Butterfly etwa auf Brusthöhe. Blick zum SlimBeam, beide Griffe, stabiler Schrittstand.","notes":"Beide Ellbogen am Körper nach hinten führen, Schulterblätter kontrolliert zusammenführen. Langsam zurück. Rumpf bleibt ruhig, ohne Schwung.","video":"https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=14"},
  {"id":"chest","name":"Brustdrücken","muscle":"Brust · vordere Schultern · Trizeps","setup":"NOHRD 1-0: Butterfly auf Brusthöhe. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand.","notes":"Beide Griffe kontrolliert nach vorne drücken und langsam zur Ausgangsposition zurückführen. Schultern entspannt lassen, Rumpf stabil halten.","video":"https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=2"},
- {"id":"shoulder","name":"Schulterdrücken","muscle":"Schultern · Trizeps","setup":"NOHRD 4-1: Butterfly ganz unten. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand. Griffe auf Schulterhöhe beginnen.","notes":"Beide Griffe über Kopf drücken und kontrolliert zurückführen. Nur im schmerzfreien Bewegungsbereich, nicht ins Hohlkreuz ausweichen.","video":"https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=37"}
+ {"id":"shoulder","name":"Schulterdrücken","muscle":"Schultern · Trizeps","setup":"Schulterdrücken wie auf dem NOHRD-Übungsplakat: Butterfly etwa auf Taillenhöhe. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand. Griffe auf Schulterhöhe beginnen; Abstand so wählen, dass genügend Seillänge zum Hochdrücken bleibt.","notes":"Beide Griffe über Kopf drücken und kontrolliert zurückführen. Nur im schmerzfreien Bewegungsbereich, nicht ins Hohlkreuz ausweichen.","video":"https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=37"}
 ];
 const DEFAULT_CONFIG={exercises:DEFAULT_EX,plan:DEFAULT_EX.map(e=>({exerciseId:e.id,active:true,sets:2,repsMin:8,repsMax:12})),settings:{weekGoal:2,restSeconds:90,weightStep:2.5}};
 const clone=x=>JSON.parse(JSON.stringify(x));
-// Replace only unmodified v1.0 stock exercises; keep custom exercises, plan and logs.
+// Replace only unmodified previous stock exercises; keep custom exercises, plan and logs.
 function upgradeStockExercises(config){
  let changed=false;
  config.exercises=config.exercises.map(e=>{
-  const before=LEGACY_EX.find(x=>x.id===e.id),after=DEFAULT_EX.find(x=>x.id===e.id);
-  if(before&&after&&Object.keys(before).every(k=>e[k]===before[k])){changed=true;return clone(after);}
+  const before=[...LEGACY_EX,...PREVIOUS_EX].find(x=>x.id===e.id&&Object.keys(x).every(k=>e[k]===x[k])),after=DEFAULT_EX.find(x=>x.id===e.id);
+  if(before&&after){changed=true;return clone(after);}
   return e;
  });
  return changed;
@@ -74,7 +78,8 @@ function head(title,subtitle=''){return '<div class="heading"><h1>'+esc(title)+'
 function videoLink(e){
  if(!e.video||!urlOk(e.video))return '';
  const pdf=/\.pdf(?:[?#]|$)/i.test(e.video),isNohrd=pdf&&e.video.startsWith('https://www.nohrd.com/');
- const label=isNohrd?'NOHRD-Originalanleitung (PDF)':pdf?'Anleitung (PDF)':'▶ Übungsvideo öffnen';
+ const otherHeight=isNohrd&&(e.id==='squat'||e.id==='shoulder')&&DEFAULT_EX.some(x=>x.id===e.id&&x.setup===e.setup&&x.video===e.video);
+ const label=isNohrd?'NOHRD-Originalanleitung (PDF)'+(otherHeight?' · andere Zughöhe':''):pdf?'Anleitung (PDF)':'▶ Übungsvideo öffnen';
  return '<a class="btn outline block" target="_blank" rel="noopener noreferrer" href="'+esc(e.video)+'">'+label+'</a>';
 }
 // Local, original animations belong to the defined stock variants only.
@@ -86,7 +91,7 @@ function stockAnimation(e){
 function exerciseAnimation(e){
  const id=stockAnimation(e);if(!id)return '';
  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
- return '<figure class="exercise-demo"><video class="exercise-motion" muted loop playsinline controls '+(reduced?'':'autoplay ')+'preload="metadata" poster="./media/'+id+'.png" width="540" height="462" aria-label="'+esc(e.name)+' – schematische Übungsanimation"><source src="./media/'+id+'.mp4" type="video/mp4">Dein Browser unterstützt diese Animation nicht.</video><figcaption>Eigene schematische Darstellung · ohne Ton</figcaption></figure>';
+ return '<figure class="exercise-demo"><video class="exercise-motion" muted loop playsinline controls '+(reduced?'':'autoplay ')+'preload="metadata" poster="./media/'+id+'.png?v='+VERSION+'" width="540" height="462" aria-label="'+esc(e.name)+' – schematische Übungsanimation"><source src="./media/'+id+'.mp4?v='+VERSION+'" type="video/mp4">Dein Browser unterstützt diese Animation nicht.</video><figcaption>Eigene schematische Darstellung · ohne Ton</figcaption></figure>';
 }
 function exerciseReference(e,showExternal=false){
  const link=videoLink(e);if(!link)return '';

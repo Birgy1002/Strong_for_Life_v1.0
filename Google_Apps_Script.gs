@@ -7,9 +7,9 @@ const SFL_DEFAULT = {
       "id": "squat",
       "name": "Kniebeuge (Cable Squat)",
       "muscle": "Oberschenkel · Gesäß",
-      "setup": "NOHRD 6-1: Butterfly ganz unten. Rücken zum SlimBeam, beide Griffe seitlich hinter der Hüfte, Füße etwa schulterbreit. Seile unter leichter Spannung.",
-      "notes": "Knie und Hüfte kontrolliert beugen, ganzer Fuß am Boden, Knie in Richtung der Zehen. Gegen den Zug wieder aufstehen. Nur so tief wie sicher und schmerzfrei möglich. Beginne mit sehr leichtem Widerstand; die Arme bleiben lang, nicht nach hinten ziehen.",
-      "video": "https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=53"
+      "setup": "Variante nach NOHRD 6-0 mit tiefem Zug: Butterfly ganz unten. Blick zum SlimBeam, beide Griffe vor dem Körper, Arme lang, Füße etwa schulterbreit. Abstand so wählen, dass die Seile gespannt bleiben und du stabil stehst.",
+      "notes": "Knie und Hüfte kontrolliert beugen, Gesäß nach hinten führen. Ganzer Fuß bleibt am Boden, Knie in Richtung der Zehen. Aus den Beinen gegen den Zug wieder aufrichten. Arme bleiben lang; nicht an den Griffen hochziehen. Nur so tief wie sicher und schmerzfrei möglich. Mit leichtem Widerstand beginnen.",
+      "video": "https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=52"
     },
     {
       "id": "hinge",
@@ -39,7 +39,7 @@ const SFL_DEFAULT = {
       "id": "shoulder",
       "name": "Schulterdrücken",
       "muscle": "Schultern · Trizeps",
-      "setup": "NOHRD 4-1: Butterfly ganz unten. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand. Griffe auf Schulterhöhe beginnen.",
+      "setup": "Schulterdrücken wie auf dem NOHRD-Übungsplakat: Butterfly etwa auf Taillenhöhe. Rücken zum SlimBeam, beide Griffe, stabiler Schrittstand. Griffe auf Schulterhöhe beginnen; Abstand so wählen, dass genügend Seillänge zum Hochdrücken bleibt.",
       "notes": "Beide Griffe über Kopf drücken und kontrolliert zurückführen. Nur im schmerzfreien Bewegungsbereich, nicht ins Hohlkreuz ausweichen.",
       "video": "https://www.nohrd.com/pub/media/pdf/slimbeam/slimbeam-trainingsbuch.pdf#page=37"
     }

@@ -1,4 +1,4 @@
-"""Original 2D motion studies for the four remaining Strong for Life exercises.
+"""Original 2D motion studies for the five current Strong for Life exercises.
 Figure is constructed from the same artwork and fixed-length limbs as render_squat.py.
 The hinge is a cable RDL (not NOHRD 6-4 exactly). Images are schematic.
 """
@@ -10,10 +10,11 @@ from render_squat import (W,H,BG,SKIN,f,pt,add,sub,mul,unit,normal,line,path,cir
 OUT=Path(__file__).parent
 MID=367
 EX={
+ 'squat': {'title':'6-0 · tiefer Zug','facing':-1,'height':'low','labels':['Ausgangsposition','Kontrolliert absenken','Tiefe Position','Gegen den Zug aufstehen']},
  'hinge': {'title':'Cable RDL','facing':-1,'height':'low','labels':['Ausgangsposition','Hüfte nach hinten','Hüftbeuge','Hüfte wieder strecken']},
  'row': {'title':'NOHRD 2-0','facing':-1,'height':'mid','labels':['Arme nach vorne','Ellbogen zurückziehen','Griffe zu den Rippen','Kontrolliert zurück']},
  'chest': {'title':'NOHRD 1-0','facing':1,'height':'mid','labels':['Ausgangsposition','Nach vorne drücken','Arme fast gestreckt','Kontrolliert zurück']},
- 'shoulder': {'title':'NOHRD 4-1','facing':1,'height':'low','labels':['Griffe auf Schulterhöhe','Nach oben drücken','Arme fast gestreckt','Kontrolliert absenken']},
+ 'shoulder': {'title':'Schulterdrücken','facing':1,'height':'waist','labels':['Griffe auf Schulterhöhe','Nach oben drücken','Arme fast gestreckt','Kontrolliert absenken']},
 }
 def elbow_for(shoulder,wrist,upper=36,fore=34):
     delta=sub(wrist,shoulder);dist=math.hypot(*delta)
@@ -25,7 +26,17 @@ def elbow_for(shoulder,wrist,upper=36,fore=34):
 def calc(kind,t):
     # All geometry is constructed in a right-facing local view, then the
     # whole figure is mirrored for movements facing the tower.
-    if kind=='hinge':
+    if kind=='squat':
+        ankle=(371,414)
+        hip=(367-52*t,273+65*t)
+        tilt=math.radians(3+27*t)
+        shoulder=add(hip,angle_vec(tilt,79))
+        # Long arms ahead of the thighs, not pulling with the arms.
+        a=math.radians(32+4*t)
+        elbow=add(shoulder,(math.sin(a)*36,math.cos(a)*36))
+        wrist=add(elbow,(math.sin(a-.025)*34,math.cos(a-.025)*34))
+        ankles=(add(ankle,(-10,-3)),add(ankle,(4,0)))
+    elif kind=='hinge':
         ankle=(371,414)
         x=367-29*t
         # Keep hip/ankle distance and hence knee bend constant, no squat.
@@ -93,7 +104,7 @@ def rig(kind,t):
     return ''.join(d),Gf,Gn
 
 def draw_scene(kind,progress,phase):
-    ex=EX[kind];low=ex['height']=='low';py=394 if low else 204
+    ex=EX[kind];low=ex['height']=='low';py={'low':394,'mid':204,'waist':256}[ex['height']]
     p1=(170,py);p2=(179,py+5)
     body,gfar,gnear=rig(kind,progress)
     d=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">',f'<rect width="{W}" height="{H}" fill="{BG}"/>']
@@ -124,7 +135,7 @@ def draw_scene(kind,progress,phase):
     if low:draw.text((25,py-45),'Zug unten',font=regular,fill='#355b50')
     else:
         draw.text((25,py-60),'Zug auf',font=regular,fill='#355b50')
-        draw.text((25,py-45),'Brusthöhe',font=regular,fill='#355b50')
+        draw.text((25,py-45),'Taillenhöhe' if ex['height']=='waist' else 'Brusthöhe',font=regular,fill='#355b50')
     return img
 
 def state(kind,t):
@@ -147,9 +158,9 @@ def check_motion():
                 hip=add(h,offset)
                 knee=knee_for(hip,ankle)
                 assert abs(math.dist(hip,knee)-73)<1e-6 and abs(math.dist(knee,ankle)-72)<1e-6,(kind,i,hip,ankle)
-        p2=(179,399 if EX[kind]['height']=='low' else 209)
+        p2=(179,{'low':399,'mid':209,'waist':261}[EX[kind]['height']])
         _,a,b=rig(kind,0);_,c,d=rig(kind,1)
-        if kind=='hinge':assert math.dist(b,p2)>math.dist(d,p2)
+        if kind in ('hinge','squat'):assert math.dist(b,p2)>math.dist(d,p2),kind
         else:assert math.dist(d,p2)>math.dist(b,p2),kind
     print('Checks: fixed feet, fixed-length limbs, cable loads on the intended phase.')
 
