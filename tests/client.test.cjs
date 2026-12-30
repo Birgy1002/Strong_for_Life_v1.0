@@ -13,7 +13,14 @@ assert.match(select('#app').innerHTML,/0 von 2 Einheiten diese Woche/);
 assert.match(select('#app').innerHTML,/Noch 2 Einheiten/);
 assert.match(select('#app').innerHTML,/data-action="start"/);
 assert.match(select('#app').innerHTML,/data-action="short"/);
-assert.equal(run('VERSION'),'1.4.2');
+assert.equal(run('VERSION'),'1.4.3');
+assert.match(select('#app').innerHTML,/data-action="music".*Musik zum Training/);
+assert.doesNotMatch(select('#app').innerHTML,/radiomeuh\.com|radiofunk\.radio/);
+const beforeMusic=get('state');run('showMusic()');
+assert.match(select('#dialog').innerHTML,/href="https:\/\/www\.radiomeuh\.com\/" target="_blank" rel="noopener noreferrer"/);
+assert.match(select('#dialog').innerHTML,/href="https:\/\/radiofunk\.radio\/" target="_blank" rel="noopener noreferrer"/);
+assert.doesNotMatch(select('#dialog').innerHTML,/<iframe|<audio|<script/);
+assert.deepEqual(get('state'),beforeMusic);run('dialog.close()');
 
 assert.equal(run('validConfig(DEFAULT_CONFIG)'),true);
 assert.equal(run('DEFAULT_EX.length'),5);
@@ -72,7 +79,7 @@ assert.deepEqual(reloaded.pending,previousState.pending);
 assert.deepEqual(reloaded.draft,previousDraft);
 assert.equal(reloaded.dirty,true);
 
-run('start(true)');assert.equal(run('state.draft.items.length'),5);run('renderTraining()');assert.match(select('#app').innerHTML,/media\/squat\.mp4/);assert.doesNotMatch(select('#app').innerHTML,/https:\/\/www.nohrd.com/);assert.equal(run('currentItem().sets[0].mode'),'block');
+run('start(true)');assert.equal(run('state.draft.items.length'),5);run('renderTraining()');assert.match(select('#app').innerHTML,/data-action="music"/);assert.match(select('#app').innerHTML,/media\/squat\.mp4/);assert.doesNotMatch(select('#app').innerHTML,/https:\/\/www.nohrd.com/);assert.equal(run('currentItem().sets[0].mode'),'block');
 for(let i=0;i<5;i++){run('state.draft.index='+i+';currentItem().sets[0].reps=10;currentItem().sets[0].weight='+(i?5:0)+';setComplete(0)');}
 assert.equal(run('totalDone()'),5);run('saveTraining()');
 assert.equal(run('state.logs.length'),5);assert.equal(run('sessionGroups().length'),1);assert.equal(run('state.pending.length'),5);assert.equal(run('weekCount()'),1);run('renderHome()');assert.match(select('#app').innerHTML,/Noch 1 Einheit/);assert.match(select('#app').innerHTML,/--goal-progress:50%/);

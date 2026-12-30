@@ -1,6 +1,10 @@
-# Strong for Life · Version 1.4.2
+# Strong for Life · Version 1.4.3
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## Update von Version 1.4.2
+
+Der Button „Musik zum Training“ auf der Startseite und die kompakte Schaltfläche „Musik“ während des Trainings öffnen eine Auswahl aus Radio Meuh und Radio Funk. Die beiden Sender werden nur per normalem externem Link geöffnet; die App bindet keine Streams ein, speichert keine Musikpräferenzen und übermittelt keine Trainingsdaten. Für die Wiedergabe ist eine Internetverbindung nötig. Hintergrundwiedergabe beim Wechsel zurück zur App hängt vom Gerät, Browser und Sender ab. Trainingsplan, Verlauf, Datenformat und Google-Sheet-Anbindung bleiben unverändert.
 
 ## Update von Version 1.4.1
 

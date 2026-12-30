@@ -46,3 +46,16 @@
 @media(prefers-reduced-motion:reduce){.tabs a{transition:none}}
 
 .hero .reset-draft{justify-self:center;color:#8c431f;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+
+/* Radio links are explicit external actions; no player embeds or background requests. */
+.music-icon{width:20px;height:20px;flex-shrink:0}
+.music-button.block{background:var(--surface);font-size:.98rem}
+.music-button.small .music-icon{width:17px;height:17px}
+.training-toolbar{flex-wrap:wrap;gap:8px}
+.training-actions{display:flex;align-items:center;gap:5px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.radio-list{display:grid;gap:10px}
+.radio-link{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;min-height:60px;background:var(--surface);border:1px solid var(--line);border-radius:13px;color:var(--ink);text-decoration:none}
+.radio-link strong{display:block;color:var(--accent);font-size:1.04rem}
+.radio-link small{display:block;color:var(--muted);margin-top:3px}
+.radio-launch{font-size:1.35rem;font-weight:650;color:var(--accent);flex-shrink:0}
+.radio-note{font-size:.86rem}

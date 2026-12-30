@@ -5,11 +5,11 @@ const ctx={URL,Response,Blob,Headers,self:{location:{origin:'https://test.exampl
 vm.createContext(ctx);vm.runInContext(fs.readFileSync('sw.js','utf8'),ctx);
 const files=JSON.parse(vm.runInContext('JSON.stringify(FILES)',ctx));
 for(const id of ['squat','hinge','row','chest','shoulder']){
- for(const ext of ['mp4','png']){assert.ok(files.includes('./media/'+id+'.'+ext+'?v=1.4.2'));assert.ok(fs.existsSync('media/'+id+'.'+ext))}
+ for(const ext of ['mp4','png']){assert.ok(files.includes('./media/'+id+'.'+ext+'?v=1.4.3'));assert.ok(fs.existsSync('media/'+id+'.'+ext))}
 }
 async function request(range){
  let p;
- handlers.fetch({request:{method:'GET',url:'https://test.example/media/squat.mp4?v=1.4.2',mode:'cors',headers:new Headers(range?{Range:range}:{})},respondWith:promise=>p=promise});
+ handlers.fetch({request:{method:'GET',url:'https://test.example/media/squat.mp4?v=1.4.3',mode:'cors',headers:new Headers(range?{Range:range}:{})},respondWith:promise=>p=promise});
  return await p;
 }
 (async()=>{
