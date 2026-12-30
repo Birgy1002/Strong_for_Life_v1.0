@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.4.3', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
+const VERSION='1.4.4', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
 const LEGACY_EX=[
  {"id":"squat","name":"Kniebeugen","muscle":"Oberschenkel · Gesäß","setup":"Zunächst ohne Zusatzgewicht; später tiefer Seilzug, Griffe vor dem Körper.","notes":"Kontrolliert beugen und aufrichten. Die belastete Variante zunächst mit geringem Widerstand ausprobieren.","video":"https://fitgirlnikki.com/2018/06/04/cable-goblet-squats-with-v-grip-attachment/"},
  {"id":"hinge","name":"Hüftbeuge (Romanian Deadlift)","muscle":"Gesäß · hintere Oberschenkel · Rückenstrecker","setup":"Tiefer Seilzug. Griffvariante und Abstand zum Gerät vor dem Training prüfen.","notes":"Erst das Hüftscharnier ohne oder mit sehr leichtem Widerstand erlernen; Rücken in neutraler Position. Video zeigt ein anderes Seilzuggerät.","video":"https://www.youtube.com/watch?v=8YSRjsClDhY"},
@@ -104,9 +104,23 @@ const RADIO_STATIONS=[
 ];
 const musicIcon='<svg class="music-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 13v5a2 2 0 0 0 2 2h2v-8H5a2 2 0 0 0-2 2Zm18 0v5a2 2 0 0 1-2 2h-2v-8h2a2 2 0 0 1 2 2Z"/></svg>';
 function musicButton(compact=false){return '<button type="button" class="btn outline music-button '+(compact?'small':'block')+'" data-action="music" aria-haspopup="dialog">'+musicIcon+(compact?'Musik':'Musik zum Training')+'</button>';}
+// Home Screen web apps on iOS normally open outside links in an in-app
+// Safari View Controller. Try the Safari-specific URL scheme only there.
+function iosHomeScreen(){
+ const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ return (appleMobile||navigator.standalone===true)&&(navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)')?.matches);
+}
+function radioHref(station){return iosHomeScreen()?'x-safari-'+station.url:station.url;}
 function showMusic(){
- dialog.innerHTML='<div class="dialog-inner"><div class="split"><h2>Musik zum Training</h2><button class="btn quiet small" data-action="close" aria-label="Schließen">✕</button></div><div class="radio-list">'+RADIO_STATIONS.map(s=>'<a class="radio-link" href="'+esc(s.url)+'" target="_blank" rel="noopener noreferrer" data-action="radio-open"><span><strong>'+esc(s.name)+'</strong><small>'+esc(s.description)+'</small></span><span class="radio-launch" aria-hidden="true">↗</span></a>').join('')+'</div><p class="muted radio-note">Die Sender öffnen sich im Browser. Dort Play drücken und zum Training zurückwechseln. Keine Anmeldung in der App nötig; Internetverbindung erforderlich.</p></div>';
+ const ios=iosHomeScreen();
+ dialog.innerHTML='<div class="dialog-inner"><div class="split"><h2>Musik zum Training</h2><button class="btn quiet small" data-action="close" aria-label="Schließen">✕</button></div><div class="radio-list">'+RADIO_STATIONS.map(s=>'<a class="radio-link" href="'+esc(radioHref(s))+'" '+(ios?'target="_self"':'target="_blank"')+' rel="noopener noreferrer" data-action="radio-open"><span><strong>'+esc(s.name)+'</strong><small>'+esc(s.description)+'</small></span><span class="radio-launch" aria-hidden="true">↗</span></a>').join('')+'</div><p class="muted radio-note">'+(ios?'In Safari Play drücken und über den App-Umschalter zu Strong for Life wechseln (nicht über den Zurück-Pfeil).':'Im neuen Browser-Tab Play drücken und zum Training zurückwechseln.')+'</p>'+(ios?'<details class="radio-fallback"><summary>Safari öffnet sich nicht?</summary><p class="muted radio-note">Link kopieren, Safari separat öffnen und in die Adresszeile einfügen.</p>'+RADIO_STATIONS.map((s,i)=>'<div class="radio-copy-row"><label for="radio-url-'+i+'">'+esc(s.name)+'</label><input id="radio-url-'+i+'" aria-label="'+esc(s.name)+' – Internetadresse" type="url" readonly value="'+esc(s.url)+'"><button type="button" class="btn outline small" data-action="radio-copy" data-i="'+i+'">Kopieren</button></div>').join('')+'<p class="muted radio-note" id="radio-copy-status" role="status"></p></details>':'')+'<p class="muted radio-note">Keine Anmeldung in der App nötig; Internetverbindung erforderlich.</p></div>';
  if(!dialog.open)dialog.showModal();
+}
+async function copyRadio(i){
+ const s=RADIO_STATIONS[i];if(!s)return;
+ const status=$('#radio-copy-status');
+ try{await navigator.clipboard.writeText(s.url);status.textContent='Link kopiert. Öffne jetzt Safari.';}
+ catch{const input=$('#radio-url-'+i);input.focus();input.select();input.setSelectionRange?.(0,s.url.length);status.textContent='Link ist markiert. Wähle Kopieren und öffne Safari.';}
 }
 function renderHome(){
  const goal=state.config.settings.weekGoal,count=weekCount(),active=activePlan(),sessions=sessionGroups(),last=sessions[0];
@@ -236,7 +250,9 @@ function historyCsv(logs=state.logs){
 function exportCsv(){downloadData(historyCsv(),'text/csv;charset=utf-8','Strong_for_Life_Training_'+new Date().toISOString().slice(0,10)+'.csv');}
 async function importData(file){if(!file)return;try{if(file.size>15e6)throw Error();const v=JSON.parse(await file.text());if(v.format!=='strong-for-life-v1'||!validConfig(v.config)||!Array.isArray(v.logs)||!v.logs.every(validLog))throw Error();if(!confirm('Trainingsplan durch Sicherung ersetzen und '+v.logs.length+' gespeicherte Sätze mit dem bestehenden Verlauf zusammenführen?'))return;state.config=v.config;upgradeStockExercises(state.config);state.dirty=true;const existing=new Set(state.logs.map(l=>l.id)),newLogs=v.logs.filter(l=>!existing.has(l.id));state.logs=mergeLogs(state.logs,newLogs);state.pending=[...new Set([...state.pending,...newLogs.map(l=>l.id)])];save();render();toast('Sicherung importiert.');autoSync();}catch{toast('Die Datei ist keine gültige Strong-for-Life-Sicherung.');}}
 document.addEventListener('click',ev=>{
- const b=ev.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id,i=Number(b.dataset.i);if(a==='close'||a==='radio-open'){dialog.close();return;}
+ const b=ev.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id,i=Number(b.dataset.i);if(a==='close'){dialog.close();return;}
+ if(a==='radio-open'){if(iosHomeScreen()){ev.preventDefault();const url=b.getAttribute('href');if(RADIO_STATIONS.some(s=>url==='x-safari-'+s.url)){dialog.close();try{location.href=url;}catch{showMusic();}}}else dialog.close();return;}
+ if(a==='radio-copy'){copyRadio(i);return;}
  if(a==='music'){showMusic();return;}
  if(a==='detail')detail(id);else if(a==='edit')editExercise(id);else if(a==='add-ex')editExercise();else if(a==='move-up')move(id,-1);else if(a==='move-down')move(id,1);
  else if(a==='remove-ex'){if(confirm('Übung aus der Bibliothek entfernen? Frühere Trainings bleiben im Verlauf erhalten.')){state.config.exercises=state.config.exercises.filter(x=>x.id!==id);state.config.plan=state.config.plan.filter(x=>x.exerciseId!==id);dialog.close();configChanged();}}

@@ -59,3 +59,10 @@
 .radio-link small{display:block;color:var(--muted);margin-top:3px}
 .radio-launch{font-size:1.35rem;font-weight:650;color:var(--accent);flex-shrink:0}
 .radio-note{font-size:.86rem}
+
+.radio-fallback{font-size:.86rem;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.radio-fallback summary{cursor:pointer;color:var(--accent);font-weight:650;min-height:32px}
+.radio-fallback p{margin:8px 0}
+.radio-copy-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:10px}
+.radio-copy-row label{grid-column:1/-1;font-weight:650}
+.radio-copy-row input{min-width:0;width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}

@@ -1,6 +1,10 @@
-# Strong for Life · Version 1.4.3
+# Strong for Life · Version 1.4.4
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## Update von Version 1.4.3
+
+Auf iPhone/iPad im Home-Bildschirm-Modus versuchen die Radio-Links, Safari separat über das nicht offiziell dokumentierte Schema `x-safari-https:` zu öffnen. Zurückwechseln über den App-Umschalter, nicht den Zurück-Pfeil. Wenn die jeweilige iOS-Version das Schema nicht unterstützt, stehen die normalen HTTPS-Adressen zum Kopieren und Einfügen in Safari bereit. Andere Browser öffnen weiterhin einen regulären neuen Tab. Wiedergabe im Hintergrund hängt wie bisher von iOS und Sender ab.
 
 ## Update von Version 1.4.2
 

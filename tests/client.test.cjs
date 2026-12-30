@@ -1,9 +1,9 @@
 process.chdir(require('path').join(__dirname,'..'));
 const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),crypto=require('crypto');
-const store=new Map(),elements=new Map();let confirms=true,request,download,failSave=false;
+const store=new Map(),elements=new Map(),documentHandlers={};let confirms=true,request,download,failSave=false;
 const mockElement=(id)=>({id,innerHTML:'',textContent:'',hidden:false,style:{},className:'',classList:{add(){},remove(){},toggle(){}},addEventListener(){},setAttribute(){},removeAttribute(){},showModal(){this.open=true},close(){this.open=false},querySelector(s){return {value:typeof run==='function'?String(run('currentItem().sets[0].'+(s.includes('weight')?'weight':'reps'))):'0',checkValidity:()=>true}}});
 function select(s){if(!elements.has(s))elements.set(s,mockElement(s));return elements.get(s);}
-const ct={console,URL,Blob,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>{if(failSave)throw Error("disk full");store.set(k,v)},removeItem:k=>store.delete(k)},document:{querySelector:select,querySelectorAll:()=>[],addEventListener(){},body:{appendChild(){}},createElement:()=>({click(){download={href:this.href,filename:this.download}},remove(){}})},location:{hash:'#heute',protocol:'http:'},navigator:{onLine:true},window:{addEventListener(){},scrollTo(){}},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,confirm:()=>confirms,fetch:async(url,opts)=>{request={url,opts};return {ok:true,json:async()=>response}}};
+const ct={console,URL,Blob,AbortSignal,crypto:crypto.webcrypto,localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>{if(failSave)throw Error("disk full");store.set(k,v)},removeItem:k=>store.delete(k)},document:{querySelector:select,querySelectorAll:()=>[],addEventListener(type,handler){documentHandlers[type]=handler},body:{appendChild(){}},createElement:()=>({click(){download={href:this.href,filename:this.download}},remove(){}})},location:{hash:'#heute',protocol:'http:'},navigator:{onLine:true},window:{addEventListener(){},scrollTo(){}},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,confirm:()=>confirms,fetch:async(url,opts)=>{request={url,opts};return {ok:true,json:async()=>response}}};
 vm.createContext(ct);vm.runInContext(fs.readFileSync('app.js','utf8'),ct);
 const run=x=>vm.runInContext(x,ct),get=x=>JSON.parse(run('JSON.stringify('+x+')'));
 assert.match(select('#app').innerHTML,/Birgit&#39;s Krafttraining/);
@@ -13,7 +13,7 @@ assert.match(select('#app').innerHTML,/0 von 2 Einheiten diese Woche/);
 assert.match(select('#app').innerHTML,/Noch 2 Einheiten/);
 assert.match(select('#app').innerHTML,/data-action="start"/);
 assert.match(select('#app').innerHTML,/data-action="short"/);
-assert.equal(run('VERSION'),'1.4.3');
+assert.equal(run('VERSION'),'1.4.4');
 assert.match(select('#app').innerHTML,/data-action="music".*Musik zum Training/);
 assert.doesNotMatch(select('#app').innerHTML,/radiomeuh\.com|radiofunk\.radio/);
 const beforeMusic=get('state');run('showMusic()');
@@ -21,6 +21,27 @@ assert.match(select('#dialog').innerHTML,/href="https:\/\/www\.radiomeuh\.com\/"
 assert.match(select('#dialog').innerHTML,/href="https:\/\/radiofunk\.radio\/" target="_blank" rel="noopener noreferrer"/);
 assert.doesNotMatch(select('#dialog').innerHTML,/<iframe|<audio|<script/);
 assert.deepEqual(get('state'),beforeMusic);run('dialog.close()');
+// Installed iOS web app: use a Safari-specific launch, never navigate to the radio inside the app.
+run('navigator.userAgent="iPhone";navigator.standalone=true;showMusic()');
+assert.equal(run('iosHomeScreen()'),true);
+assert.match(select('#dialog').innerHTML,/href="x-safari-https:\/\/www\.radiomeuh\.com\/" target="_self"/);
+assert.match(select('#dialog').innerHTML,/href="x-safari-https:\/\/radiofunk\.radio\/" target="_self"/);
+assert.match(select('#dialog').innerHTML,/Safari öffnet sich nicht/);
+assert.match(select('#dialog').innerHTML,/value="https:\/\/www\.radiomeuh\.com\/"/);
+assert.match(select('#dialog').innerHTML,/data-action="radio-copy"/);
+let prevented=false;
+documentHandlers.click({target:{closest:()=>({dataset:{action:'radio-open'},getAttribute:()=> 'x-safari-https://www.radiomeuh.com/'})},preventDefault(){prevented=true}});
+assert.equal(prevented,true);assert.equal(run('location.href'),'x-safari-https://www.radiomeuh.com/');assert.equal(select('#dialog').open,false);
+assert.deepEqual(get('state'),beforeMusic);
+run('navigator.standalone=false;showMusic()');
+assert.equal(run('iosHomeScreen()'),false);
+assert.match(select('#dialog').innerHTML,/href="https:\/\/www\.radiomeuh\.com\/" target="_blank"/);
+run('navigator.userAgent="Android";window.matchMedia=()=>({matches:true});showMusic()');
+assert.equal(run('iosHomeScreen()'),false);
+run('navigator.userAgent="Macintosh";navigator.platform="MacIntel";navigator.maxTouchPoints=5;showMusic()');
+assert.equal(run('iosHomeScreen()'),true);
+assert.match(select('#dialog').innerHTML,/href="x-safari-https:/);
+run('delete navigator.userAgent;delete navigator.standalone;delete navigator.platform;delete navigator.maxTouchPoints;delete window.matchMedia;delete location.href;dialog.close()');
 
 assert.equal(run('validConfig(DEFAULT_CONFIG)'),true);
 assert.equal(run('DEFAULT_EX.length'),5);
@@ -123,6 +144,13 @@ run('move("row",-1)');assert.equal(run('state.config.plan[1].exerciseId'),'row')
 let response={ok:true,config:get('state.config'),revision:'revision1',logs:get('state.logs'),accepted:get('state.pending'),conflict:false};
 run('conn={url:"https://script.google.com/macros/s/TEST/exec",key:"test-token-only-not-real-123456"};state.dirty=false;');
 (async()=>{
+ let copied='',selected=false;
+ ct.navigator.clipboard={writeText:async value=>{copied=value}};
+ await run('copyRadio(1)');assert.equal(copied,'https://radiofunk.radio/');assert.match(select('#radio-copy-status').textContent,/Link kopiert/);
+ ct.navigator.clipboard={writeText:async()=>{throw Error('clipboard denied')}};
+ const fallbackInput=select('#radio-url-0');fallbackInput.focus=()=>{};fallbackInput.select=()=>{selected=true};fallbackInput.setSelectionRange=()=>{};
+ await run('copyRadio(0)');assert.equal(selected,true);assert.match(select('#radio-copy-status').textContent,/Link ist markiert/);
+ delete ct.navigator.clipboard;
  await run('sync()');assert.equal(run('state.pending.length'),0);assert.equal(run('state.revision'),'revision1');assert.equal(run('state.logs.length'),6);
  assert.equal(request.opts.method,'POST');assert.equal(request.opts.credentials,'omit');assert.ok(request.url.endsWith('/exec'));assert.equal(JSON.parse(request.opts.body).key,'test-token-only-not-real-123456');
  run('state.config.settings.weekGoal=3;state.dirty=true;save()');response={...response,config:{...response.config,settings:{...response.config.settings,weekGoal:4}},revision:'revision2',conflict:true,accepted:[]};
