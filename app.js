@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.4.4', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
+const VERSION='1.4.5', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
 const LEGACY_EX=[
  {"id":"squat","name":"Kniebeugen","muscle":"Oberschenkel · Gesäß","setup":"Zunächst ohne Zusatzgewicht; später tiefer Seilzug, Griffe vor dem Körper.","notes":"Kontrolliert beugen und aufrichten. Die belastete Variante zunächst mit geringem Widerstand ausprobieren.","video":"https://fitgirlnikki.com/2018/06/04/cable-goblet-squats-with-v-grip-attachment/"},
  {"id":"hinge","name":"Hüftbeuge (Romanian Deadlift)","muscle":"Gesäß · hintere Oberschenkel · Rückenstrecker","setup":"Tiefer Seilzug. Griffvariante und Abstand zum Gerät vor dem Training prüfen.","notes":"Erst das Hüftscharnier ohne oder mit sehr leichtem Widerstand erlernen; Rücken in neutraler Position. Video zeigt ein anderes Seilzuggerät.","video":"https://www.youtube.com/watch?v=8YSRjsClDhY"},
@@ -111,6 +111,21 @@ function iosHomeScreen(){
  return (appleMobile||navigator.standalone===true)&&(navigator.standalone===true||!!window.matchMedia?.('(display-mode: standalone)')?.matches);
 }
 function radioHref(station){return iosHomeScreen()?'x-safari-'+station.url:station.url;}
+const STOP_SHORTCUT='shortcuts://run-shortcut?name='+encodeURIComponent('Musik stoppen');
+const stopIcon='<svg class="music-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+function stopMusicButton(compact=false){
+ if(!iosHomeScreen())return '';
+ return '<button type="button" class="btn outline music-stop-button '+(compact?'small':'block')+'" data-action="music-stop" aria-label="Musik stoppen">'+stopIcon+(compact?'Stopp':'Musik stoppen')+'</button>';
+}
+function musicControls(compact=false){
+ const stop=stopMusicButton(compact);
+ return stop?'<div class="music-controls'+(compact?' compact-controls':'')+'">'+musicButton(compact)+stop+'</div>':musicButton(compact);
+}
+function stopMusic(){
+ if(!iosHomeScreen())return;
+ // Invoke only on a user click; iOS handles the locally configured shortcut.
+ try{location.href=STOP_SHORTCUT;}catch{toast('Kurzbefehl nicht geöffnet. Musik im Kontrollzentrum anhalten.');}
+}
 function showMusic(){
  const ios=iosHomeScreen();
  dialog.innerHTML='<div class="dialog-inner"><div class="split"><h2>Musik zum Training</h2><button class="btn quiet small" data-action="close" aria-label="Schließen">✕</button></div><div class="radio-list">'+RADIO_STATIONS.map(s=>'<a class="radio-link" href="'+esc(radioHref(s))+'" '+(ios?'target="_self"':'target="_blank"')+' rel="noopener noreferrer" data-action="radio-open"><span><strong>'+esc(s.name)+'</strong><small>'+esc(s.description)+'</small></span><span class="radio-launch" aria-hidden="true">↗</span></a>').join('')+'</div><p class="muted radio-note">'+(ios?'In Safari Play drücken und über den App-Umschalter zu Strong for Life wechseln (nicht über den Zurück-Pfeil).':'Im neuen Browser-Tab Play drücken und zum Training zurückwechseln.')+'</p>'+(ios?'<details class="radio-fallback"><summary>Safari öffnet sich nicht?</summary><p class="muted radio-note">Link kopieren, Safari separat öffnen und in die Adresszeile einfügen.</p>'+RADIO_STATIONS.map((s,i)=>'<div class="radio-copy-row"><label for="radio-url-'+i+'">'+esc(s.name)+'</label><input id="radio-url-'+i+'" aria-label="'+esc(s.name)+' – Internetadresse" type="url" readonly value="'+esc(s.url)+'"><button type="button" class="btn outline small" data-action="radio-copy" data-i="'+i+'">Kopieren</button></div>').join('')+'<p class="muted radio-note" id="radio-copy-status" role="status"></p></details>':'')+'<p class="muted radio-note">Keine Anmeldung in der App nötig; Internetverbindung erforderlich.</p></div>';
@@ -130,7 +145,7 @@ function renderHome(){
  '<section class="card hero"><div class="weekly-summary"><div class="weekly-copy"><p class="stat-label">Dein Wochenziel</p><h2>'+(achieved?'Geschafft!':remaining===1?'Noch 1 Einheit':'Noch '+remaining+' Einheiten')+'</h2><p class="goal-caption">'+(achieved?'Wochenziel erreicht.':count===0?'Starte deine erste Einheit dieser Woche.':'Du bist auf dem richtigen Weg.')+'</p></div><div class="goal-ring" role="img" aria-label="'+count+' von '+goal+' Einheiten diese Woche" style="--goal-progress:'+pct+'%"><div class="goal-ring-core"><strong>'+count+'<span> / '+goal+'</span></strong><small>Einheiten</small></div></div></div>'+
  '<div class="hero-actions">'+
  (state.draft?'<button class="btn primary block start-cta" data-action="resume"><span>Training fortsetzen</span><span class="cta-arrow" aria-hidden="true">→</span></button><button class="btn quiet small reset-draft" data-action="reset-draft">Einheit zurücksetzen</button>':'<button class="btn primary block start-cta" data-action="start" '+(!active.length?'disabled':'')+'><span>Training starten</span><span class="cta-arrow" aria-hidden="true">→</span></button><button class="btn outline block short-cta" data-action="short" '+(!active.length?'disabled':'')+'>Kurze Einheit · je 1 Satz</button>')+'</div></section>'+
- musicButton()+
+ musicControls()+
  '<div class="sectiontop home-section"><h2>Mein Trainingsplan</h2><button class="btn quiet small" data-action="plan">Bearbeiten</button></div>'+
  (active.length?'<div class="list home-plan">'+active.map(({exercise:e,plan:p},i)=>{const l=lastLog(e.id);return '<div class="listrow"><span class="num">'+(i+1)+'</span><div class="rowtext"><strong>'+esc(e.name)+'</strong><small>'+p.sets+' × '+p.repsMin+'–'+p.repsMax+' Wdh.'+(l?' · zuletzt '+(l.mode==='body'?'Körpergewicht':fmt(l.weight)+' kg'):'')+'</small></div><button class="btn quiet small exercise-more" data-action="detail" data-id="'+esc(e.id)+'" aria-label="'+esc(e.name)+' ansehen">›</button></div>'}).join('')+'</div>':'<div class="card empty">Noch keine aktive Übung. Erstelle deinen Trainingsplan.</div>')+
  '<section class="card compact last-training"><h2>Letztes Training</h2>'+(last?'<div class="split"><div><strong>'+dateFmt(last[0].date)+'</strong><p class="muted">'+new Set(last.map(l=>l.exerciseId)).size+' Übungen · '+last.length+' Sätze</p></div><button class="btn outline small" data-action="progress">Verlauf</button></div>':'<p class="muted">Noch kein Training erfasst.</p>')+'</section>';
@@ -153,7 +168,7 @@ function renderTraining(){
  const item=currentItem(),e=item.exercise,done=item.sets.filter(s=>s.done).length,allDone=d.items.every(i=>i.sets.every(s=>s.done));
  const setHtml=item.sets.map((s,i)=>'<div class="setbox '+(s.done?'complete':'')+'"><div class="split"><strong>Satz '+(i+1)+'</strong>'+(s.done?'<span class="pill">✓ Erfasst</span>':'<label class="checkline"><input type="checkbox" data-field="mode" data-i="'+i+'" '+(s.mode==='body'?'checked':'')+'> Körpergewicht</label>')+'</div><div class="two"><label>Gewicht am Block (kg)<div class="counter"><button type="button" data-action="adjust" data-i="'+i+'" data-field="weight" data-delta="-1" '+(s.done||s.mode==='body'?'disabled':'')+'>−</button><input type="number" inputmode="decimal" aria-label="Gewicht Satz '+(i+1)+'" step="any" min="0" max="500" data-field="weight" data-i="'+i+'" value="'+s.weight+'" '+(s.done||s.mode==='body'?'disabled':'')+'><button type="button" data-action="adjust" data-i="'+i+'" data-field="weight" data-delta="1" '+(s.done||s.mode==='body'?'disabled':'')+'>+</button></div></label><label>Wiederholungen<div class="counter"><button type="button" data-action="adjust" data-i="'+i+'" data-field="reps" data-delta="-1" '+(s.done?'disabled':'')+'>−</button><input type="number" inputmode="numeric" aria-label="Wiederholungen Satz '+(i+1)+'" min="1" max="100" step="1" data-field="reps" data-i="'+i+'" value="'+s.reps+'" '+(s.done?'disabled':'')+'><button type="button" data-action="adjust" data-i="'+i+'" data-field="reps" data-delta="1" '+(s.done?'disabled':'')+'>+</button></div></label></div><button class="btn '+(s.done?'outline':'primary')+' block" data-action="complete-set" data-i="'+i+'">'+(s.done?'Satz bearbeiten':'Satz abschließen')+'</button></div>').join('');
  const last=lastLog(e.id);
- app.innerHTML='<div class="split training-toolbar"><span class="eyebrow">Übung '+(d.index+1)+' von '+d.items.length+'</span><div class="training-actions">'+musicButton(true)+'<button class="btn quiet small" data-action="end">Einheit beenden</button></div></div><div class="exercise-steps">'+d.items.map((it,i)=>'<span class="'+(it.sets.every(s=>s.done)?'done':i===d.index?'current':'')+'"></span>').join('')+'</div>'+head(e.name,e.muscle)+
+ app.innerHTML='<div class="split training-toolbar"><span class="eyebrow">Übung '+(d.index+1)+' von '+d.items.length+'</span><div class="training-actions">'+musicControls(true)+'<button class="btn quiet small" data-action="end">Einheit beenden</button></div></div><div class="exercise-steps">'+d.items.map((it,i)=>'<span class="'+(it.sets.every(s=>s.done)?'done':i===d.index?'current':'')+'"></span>').join('')+'</div>'+head(e.name,e.muscle)+
  '<section class="card compact">'+exerciseAnimation(e)+'<h3>Geräteeinstellung</h3><p>'+esc(e.setup||'Eigene Einstellung prüfen.')+'</p><small>'+esc(e.notes)+'</small>'+exerciseReference(e)+'</section>'+
  '<div class="sectiontop"><h2>'+done+' / '+item.sets.length+' Sätze</h2><span class="muted">'+item.plan.repsMin+'–'+item.plan.repsMax+' Wdh.</span></div>'+
  (last?'<div class="notice">Zuletzt: '+(last.mode==='body'?'Körpergewicht':fmt(last.weight)+' kg')+' × '+last.reps+' Wiederholungen</div>':'<div class="notice">Wähle für den Einstieg einen leichten, gut kontrollierbaren Widerstand. 0 kg bedeutet keinen eingestellten Zusatzwiderstand.</div>')+
@@ -254,6 +269,7 @@ document.addEventListener('click',ev=>{
  if(a==='radio-open'){if(iosHomeScreen()){ev.preventDefault();const url=b.getAttribute('href');if(RADIO_STATIONS.some(s=>url==='x-safari-'+s.url)){dialog.close();try{location.href=url;}catch{showMusic();}}}else dialog.close();return;}
  if(a==='radio-copy'){copyRadio(i);return;}
  if(a==='music'){showMusic();return;}
+ if(a==='music-stop'){stopMusic();return;}
  if(a==='detail')detail(id);else if(a==='edit')editExercise(id);else if(a==='add-ex')editExercise();else if(a==='move-up')move(id,-1);else if(a==='move-down')move(id,1);
  else if(a==='remove-ex'){if(confirm('Übung aus der Bibliothek entfernen? Frühere Trainings bleiben im Verlauf erhalten.')){state.config.exercises=state.config.exercises.filter(x=>x.id!==id);state.config.plan=state.config.plan.filter(x=>x.exerciseId!==id);dialog.close();configChanged();}}
  else if(a==='plan')navigate('uebungen');else if(a==='progress')navigate('fortschritt');else if(a==='home')navigate('heute');else if(a==='resume')navigate('training');else if(a==='start')start(false);else if(a==='short')start(true);

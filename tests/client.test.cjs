@@ -13,7 +13,7 @@ assert.match(select('#app').innerHTML,/0 von 2 Einheiten diese Woche/);
 assert.match(select('#app').innerHTML,/Noch 2 Einheiten/);
 assert.match(select('#app').innerHTML,/data-action="start"/);
 assert.match(select('#app').innerHTML,/data-action="short"/);
-assert.equal(run('VERSION'),'1.4.4');
+assert.equal(run('VERSION'),'1.4.5');
 assert.match(select('#app').innerHTML,/data-action="music".*Musik zum Training/);
 assert.doesNotMatch(select('#app').innerHTML,/radiomeuh\.com|radiofunk\.radio/);
 const beforeMusic=get('state');run('showMusic()');
@@ -24,6 +24,14 @@ assert.deepEqual(get('state'),beforeMusic);run('dialog.close()');
 // Installed iOS web app: use a Safari-specific launch, never navigate to the radio inside the app.
 run('navigator.userAgent="iPhone";navigator.standalone=true;showMusic()');
 assert.equal(run('iosHomeScreen()'),true);
+run('renderHome()');
+assert.match(select('#app').innerHTML,/data-action="music-stop" aria-label="Musik stoppen"/);
+assert.match(select('#app').innerHTML,/Musik stoppen/);
+assert.match(run('musicControls(true)'),/data-action="music-stop".*Stopp/);
+assert.equal(run('STOP_SHORTCUT'),'shortcuts://run-shortcut?name=Musik%20stoppen');
+documentHandlers.click({target:{closest:()=>({dataset:{action:'music-stop'}})}});
+assert.equal(run('location.href'),'shortcuts://run-shortcut?name=Musik%20stoppen');
+assert.deepEqual(get('state'),beforeMusic);
 assert.match(select('#dialog').innerHTML,/href="x-safari-https:\/\/www\.radiomeuh\.com\/" target="_self"/);
 assert.match(select('#dialog').innerHTML,/href="x-safari-https:\/\/radiofunk\.radio\/" target="_self"/);
 assert.match(select('#dialog').innerHTML,/Safari öffnet sich nicht/);
@@ -35,6 +43,8 @@ assert.equal(prevented,true);assert.equal(run('location.href'),'x-safari-https:/
 assert.deepEqual(get('state'),beforeMusic);
 run('navigator.standalone=false;showMusic()');
 assert.equal(run('iosHomeScreen()'),false);
+run('renderHome()');
+assert.doesNotMatch(select('#app').innerHTML,/data-action="music-stop"/);
 assert.match(select('#dialog').innerHTML,/href="https:\/\/www\.radiomeuh\.com\/" target="_blank"/);
 run('navigator.userAgent="Android";window.matchMedia=()=>({matches:true});showMusic()');
 assert.equal(run('iosHomeScreen()'),false);
@@ -100,7 +110,12 @@ assert.deepEqual(reloaded.pending,previousState.pending);
 assert.deepEqual(reloaded.draft,previousDraft);
 assert.equal(reloaded.dirty,true);
 
-run('start(true)');assert.equal(run('state.draft.items.length'),5);run('renderTraining()');assert.match(select('#app').innerHTML,/data-action="music"/);assert.match(select('#app').innerHTML,/media\/squat\.mp4/);assert.doesNotMatch(select('#app').innerHTML,/https:\/\/www.nohrd.com/);assert.equal(run('currentItem().sets[0].mode'),'block');
+run('start(true)');assert.equal(run('state.draft.items.length'),5);
+run('navigator.userAgent="iPhone";navigator.standalone=true;renderTraining()');
+assert.match(select('#app').innerHTML,/data-action="music-stop".*Stopp/);
+const draftBeforeStop=get('state.draft');documentHandlers.click({target:{closest:()=>({dataset:{action:'music-stop'}})}});
+assert.equal(run('location.href'),'shortcuts://run-shortcut?name=Musik%20stoppen');assert.deepEqual(get('state.draft'),draftBeforeStop);
+run('delete navigator.userAgent;delete navigator.standalone;delete location.href;renderTraining()');assert.match(select('#app').innerHTML,/data-action="music"/);assert.match(select('#app').innerHTML,/media\/squat\.mp4/);assert.doesNotMatch(select('#app').innerHTML,/https:\/\/www.nohrd.com/);assert.equal(run('currentItem().sets[0].mode'),'block');
 for(let i=0;i<5;i++){run('state.draft.index='+i+';currentItem().sets[0].reps=10;currentItem().sets[0].weight='+(i?5:0)+';setComplete(0)');}
 assert.equal(run('totalDone()'),5);run('saveTraining()');
 assert.equal(run('state.logs.length'),5);assert.equal(run('sessionGroups().length'),1);assert.equal(run('state.pending.length'),5);assert.equal(run('weekCount()'),1);run('renderHome()');assert.match(select('#app').innerHTML,/Noch 1 Einheit/);assert.match(select('#app').innerHTML,/--goal-progress:50%/);

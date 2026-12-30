@@ -1,6 +1,10 @@
-# Strong for Life · Version 1.4.4
+# Strong for Life · Version 1.4.5
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## Update von Version 1.4.4
+
+Auf dem iPhone/iPad im Home-Bildschirm-Modus steht neben der Senderauswahl ein eigener Stopp-Button auf der Startseite und während des Trainings bereit. Er startet per Apple-URL-Schema den bereits lokal eingerichteten Kurzbefehl „Musik stoppen“ (`shortcuts://run-shortcut?name=Musik%20stoppen`). Der Kurzbefehl enthält die Aktion „Wiedergeben/Anhalten“ in der Einstellung „Anhalten“. iOS kann beim ersten Aufruf nach Bestätigung fragen oder die Kurzbefehle-App in den Vordergrund holen. Die Web-App erhält keine Bestätigung der Wiedergabe und ändert beim Aufruf keine Trainingsdaten. Falls der Kurzbefehl fehlt, lässt sich die Wiedergabe im Kontrollzentrum pausieren.
 
 ## Update von Version 1.4.3
 

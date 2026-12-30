@@ -66,3 +66,12 @@
 .radio-copy-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;margin-top:10px}
 .radio-copy-row label{grid-column:1/-1;font-weight:650}
 .radio-copy-row input{min-width:0;width:100%;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+
+/* Keep the two radio actions adjacent and reachable without a dialog. */
+.music-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:stretch}
+.music-controls .btn{min-width:0;background:var(--surface);padding-inline:10px}
+.music-controls .music-stop-button{color:var(--accent);border-color:var(--line)}
+.music-controls.compact-controls{display:flex;flex-wrap:wrap;gap:5px}
+.compact-controls .btn{min-height:44px;padding-inline:9px}
+.compact-controls .music-icon{width:17px;height:17px}
+@media(max-width:350px){.music-controls:not(.compact-controls) .btn{font-size:.86rem;gap:5px;padding-inline:7px}}
