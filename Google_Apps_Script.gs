@@ -1,4 +1,4 @@
-/* Strong for Life • Google Sheets adapter v1.2.1
+/* Strong for Life • Google Sheets adapter v1.2.2
    Install in a NEW private spreadsheet. Run setupStrongForLife once, then deploy as a web app.
    The generated key lives in script properties, not the repository. */
 const SFL_DEFAULT = {
@@ -124,6 +124,20 @@ function setupStrongForLife(){
 // Dashboard: raw logs remain the source of truth. No training data are overwritten.
 // Date serials are calculated from the Berlin calendar so Sunday/Monday and DST match the app.
 function daySerial_(iso){const parts=Utilities.formatDate(new Date(iso),'Europe/Berlin','yyyy-MM-dd').split('-').map(Number);return Date.UTC(parts[0],parts[1]-1,parts[2])/86400000+25569;}
+// Spreadsheet serial 25569 is 1970-01-01 (Thursday).
+function mondaySerial_(serial){return serial-(((serial-25569+3)%7+7)%7);}
+function weeklyDashboardData_(sessionRows,today=daySerial_(new Date())){
+ const current=mondaySerial_(today);
+ const days=sessionRows.map(r=>r[0]).filter(day=>day<current+7);
+ const rows=[];
+ if(days.length){
+  const first=Math.max(mondaySerial_(Math.min(...days)),current-49);
+  for(let week=first;week<=current;week+=7)rows.push([week,days.filter(day=>day>=week&&day<week+7).length]);
+ }
+ const currentDays=[...new Set(days.filter(day=>day>=current))].sort((a,b)=>a-b);
+ return {rows,currentDays};
+}
+function dateLabel_(serial){const d=new Date((serial-25569)*86400000);return [d.getUTCDate(),d.getUTCMonth()+1].map(n=>String(n).padStart(2,'0')).join('.')+'.'+d.getUTCFullYear();}
 function dashboardData_(config,logs){
  const sessions=new Map(),exercises=new Map(config.exercises.map(e=>[e.id,{name:e.name,entries:new Map()}]));
  for(const l of logs){
@@ -180,14 +194,8 @@ function ensureDashboard_(book){
  d.getRange('B9:G9').setBackground('#B6401D').setFontColor('#FFFFFF').setFontWeight('bold');
  d.getRange('B9').setValue('Trainingshäufigkeit (8 Wochen)');
  d.getRange('B10:C10').setValues([['Woche ab','Einheiten']]).setBackground('#FFF0C1').setFontWeight('bold');
- d.getRange('B11').setFormula('=TODAY()-WEEKDAY(TODAY();2)+1-49');
- for(let row=11;row<=18;row++){
-  if(row>11)d.getRange(row,2).setFormula('=B'+(row-1)+'+7');
-  d.getRange(row,3).setFormula('=COUNTIFS(J2:J;">="&B'+row+';J2:J;"<"&B'+row+'+7)');
- }
  d.getRange('B11:B18').setNumberFormat('dd.mm.yyyy');
  d.getRange('C11:C18').setNumberFormat('0');
- d.getRange('B18:C18').setBackground('#FFE6CF').setFontWeight('bold');
  d.setRowHeights(10,12,22);
  d.getRange('B23:G23').setBackground('#B6401D').setFontColor('#FFFFFF').setFontWeight('bold');
  d.getRange('B23').setValue('Kraftentwicklung je Übung');
@@ -199,13 +207,43 @@ function ensureDashboard_(book){
  d.getRange('J2:J').setNumberFormat('dd.mm.yyyy');d.getRange('K2:K').setNumberFormat('@');
  // Technical per-session rows are inspectable at the right; keep them out of the reader view.
  d.hideColumns(9,4);
- if(!d.getCharts().length)d.insertChart(d.newChart().setChartType(Charts.ChartType.COLUMN).addRange(d.getRange('B10:C18')).setNumHeaders(1).setPosition(10,4,0,0)
-  .setOption('width',430).setOption('height',244).setOption('legend',{position:'none'}).setOption('colors',['#B6401D'])
-  .setOption('backgroundColor','#FFF9F0').setOption('fontName','Arial').setOption('fontSize',10)
-  .setOption('hAxis',{format:'dd.MM.',gridlines:{color:'transparent'},minorGridlines:{color:'transparent'}})
-  .setOption('vAxis',{minValue:0,format:'0',gridlines:{color:'#F0E7DB'}}).build());
  d.getRange('I3').setValue('sfl-dashboard-v1');
  return d;
+}
+function refreshWeeklyDashboard_(d,sessionRows){
+ const {rows,currentDays}=weeklyDashboardData_(sessionRows),n=rows.length;
+ // Only weeks since the first session, at most eight. Keep zero weeks after the start.
+ d.getRange('B9').setValue('Trainingshäufigkeit (bis zu 8 Wochen)');
+ d.getRange('B10:C10').setValues([['Woche ab (Montag)','Einheiten']]);
+ // Do not tie the current-week total to a fixed row; TODAY also works between syncs.
+ d.getRange('B6').setFormula('=COUNTIFS(J2:J;">="&(TODAY()-WEEKDAY(TODAY();2)+1);J2:J;"<"&(TODAY()-WEEKDAY(TODAY();2)+8))').setNumberFormat('0');
+ d.getRange('B11:C18').clearContent().setBackground('#FFFFFF').setFontWeight('normal');
+ if(n){
+  d.getRange(11,2,n,2).setValues(rows);
+  d.getRange(10+n,2,1,2).setBackground('#FFE6CF').setFontWeight('bold');
+ }else d.getRange('B11').setValue('Noch keine Einheiten');
+ d.getRange('B11:B18').setNumberFormat('dd.mm.yyyy');
+ d.getRange('C11:C18').setNumberFormat('0');
+ d.getRange('B20').setValue('Trainingstage dieser Woche').setFontWeight('bold').setFontColor('#8A421E');
+ const dates=d.getRange('B21:C22');
+ if(!dates.isPartOfMerge())dates.merge();
+ dates.setValue(currentDays.length?currentDays.map(dateLabel_).join(' · '):'Noch keine').setWrap(true).setFontColor('#392D24').setVerticalAlignment('middle');
+ // Retain unrelated user-added charts. The app chart occupies D10.
+ const chart=d.getCharts().find(c=>{const p=c.getContainerInfo();return p.getAnchorRow()===10&&p.getAnchorColumn()===4;});
+ const high=Math.max(2,...rows.map(r=>r[1])),step=Math.max(1,Math.ceil(high/5)),top=Math.ceil(high/step)*step;
+ const signature='weeks-v2:'+n+':'+top+':'+step;
+ if(d.getRange('I4').getValue()!==signature||Boolean(chart)!==Boolean(n)){
+  if(chart)d.removeChart(chart);
+  if(n){
+   const ticks=Array.from({length:top/step+1},(_,i)=>i*step);
+   d.insertChart(d.newChart().setChartType(Charts.ChartType.COLUMN).addRange(d.getRange('B10:C'+(10+n))).setNumHeaders(1).setPosition(10,4,0,0)
+    .setOption('width',430).setOption('height',244).setOption('legend',{position:'none'}).setOption('colors',['#B6401D'])
+    .setOption('backgroundColor','#FFF9F0').setOption('fontName','Arial').setOption('fontSize',10)
+    .setOption('hAxis',{format:'dd.MM.',gridlines:{color:'transparent'},minorGridlines:{color:'transparent'}})
+    .setOption('vAxis',{ticks,viewWindow:{min:0,max:top},format:'0',gridlines:{color:'#F0E7DB'}}).build());
+  }
+  d.getRange('I4').setValue(signature);
+ }
 }
 function refreshDashboard_(book,config,logs){
  const d=ensureDashboard_(book),data=dashboardData_(config,logs);
@@ -214,6 +252,7 @@ function refreshDashboard_(book,config,logs){
  if(need>d.getMaxRows())d.insertRowsAfter(d.getMaxRows(),need-d.getMaxRows());
  if(data.sessionRows.length)d.getRange(2,10,data.sessionRows.length,3).setValues(data.sessionRows);
  if(oldSessions>data.sessionRows.length)d.getRange(2+data.sessionRows.length,10,oldSessions-data.sessionRows.length,3).clearContent();
+ refreshWeeklyDashboard_(d,data.sessionRows);
  if(data.exerciseRows.length){
   const r=d.getRange(27,2,data.exerciseRows.length,6);r.setValues(data.exerciseRows).setFontFamily('Arial').setFontSize(10).setFontColor('#392D24').setVerticalAlignment('middle').setWrap(true);
   r.setBackgrounds(data.exerciseRows.map((_,i)=>Array(6).fill(i%2?'#FFF8EC':'#FFFFFF')));
@@ -297,8 +336,8 @@ function doPost(e){
   if(fresh.length){const rows=fresh.map(l=>[l.id,l.sessionId,l.date,l.exerciseId,safeCell_(l.exerciseName),l.set,l.weight,l.reps,l.mode,l.duration]);const start=tabs.logs.getLastRow()+1;const need=start+rows.length-1;if(need>tabs.logs.getMaxRows())tabs.logs.insertRowsAfter(tabs.logs.getMaxRows(),need-tabs.logs.getMaxRows());tabs.logs.getRange(start,1,rows.length,5).setNumberFormat('@');tabs.logs.getRange(start,1,rows.length,10).setValues(rows);logs=logs.concat(fresh);}
   SpreadsheetApp.flush();
   // Dashboard errors must never turn a successfully persisted sync into a data failure.
-  try{refreshDashboard_(book,config,logs);}catch(error){console.error('Strong for Life dashboard: '+error.message);}
-  SpreadsheetApp.flush();
-  return answer_({ok:true,config,revision,logs,accepted:p.logs.map(l=>l.id),conflict});
+  let dashboardWarning=false;
+  try{refreshDashboard_(book,config,logs);SpreadsheetApp.flush();}catch(error){dashboardWarning=true;console.error('Strong for Life dashboard: '+error.message);}
+  return answer_({ok:true,config,revision,logs,accepted:p.logs.map(l=>l.id),conflict,dashboardWarning});
  }catch(error){console.error('Strong for Life sync: '+error.message);return answer_({ok:false,error:'Server error'});}finally{lock.releaseLock();}
 }

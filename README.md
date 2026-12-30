@@ -1,6 +1,12 @@
-# Strong for Life · Version 1.4.5
+# Strong for Life · Version 1.4.6
 
 Eine persönliche, mobile Krafttrainings-PWA für Birgit und den NOHRD SlimBeam.
+
+## Update von Version 1.4.5
+
+Die App speichert Sync-Störungen lokal und zeigt sie auf der Startseite sowie in den Einstellungen mit erneuter Sync-Möglichkeit an. Auch nach erfolgreicher Wiederholung bleibt die letzte Störung in den Einstellungen nachvollziehbar. Ausstehende Sätze werden erst nach ausdrücklicher Bestätigung entfernt. Bei Zeitüberschreitung kann eine Einheit bereits im Sheet gespeichert sein; unveränderte Satz-IDs verhindern doppelte Einträge bei wiederholtem Senden.
+
+Für das neue Dashboard den Inhalt von `Google_Apps_Script.gs` im bestehenden Apps-Script-Projekt ersetzen und speichern, dann `refreshStrongForLifeDashboard` ausführen und die bestehende Web-App-Bereitstellung als neue Version aktualisieren (gleiche /exec-URL, gleicher Schlüssel). Keine erneute Einrichtung und keine Löschung vorhandener Daten nötig. Wochen vor der ersten gespeicherten Einheit verschwinden, spätere Wochen ohne Training bleiben sichtbar (maximal acht Wochen). Die tatsächlichen Trainingstage der aktuellen Woche werden zusätzlich angezeigt. Dashboard-Fehler werden getrennt von bestätigten Trainingsdaten behandelt.
 
 ## Update von Version 1.4.4
 

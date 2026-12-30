@@ -75,3 +75,5 @@
 .compact-controls .btn{min-height:44px;padding-inline:9px}
 .compact-controls .music-icon{width:17px;height:17px}
 @media(max-width:350px){.music-controls:not(.compact-controls) .btn{font-size:.86rem;gap:5px;padding-inline:7px}}
+
+.sync-notice{display:flex;flex-direction:column;align-items:flex-start;gap:7px}.sync-notice .btn{min-height:44px;background:var(--surface)}

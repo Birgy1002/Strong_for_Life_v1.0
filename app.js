@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='1.4.5', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
+const VERSION='1.4.6', STORAGE='sfl-data-v1', AUTH='sfl-connection-v1';
 const LEGACY_EX=[
  {"id":"squat","name":"Kniebeugen","muscle":"Oberschenkel · Gesäß","setup":"Zunächst ohne Zusatzgewicht; später tiefer Seilzug, Griffe vor dem Körper.","notes":"Kontrolliert beugen und aufrichten. Die belastete Variante zunächst mit geringem Widerstand ausprobieren.","video":"https://fitgirlnikki.com/2018/06/04/cable-goblet-squats-with-v-grip-attachment/"},
  {"id":"hinge","name":"Hüftbeuge (Romanian Deadlift)","muscle":"Gesäß · hintere Oberschenkel · Rückenstrecker","setup":"Tiefer Seilzug. Griffvariante und Abstand zum Gerät vor dem Training prüfen.","notes":"Erst das Hüftscharnier ohne oder mit sehr leichtem Widerstand erlernen; Rücken in neutraler Position. Video zeigt ein anderes Seilzuggerät.","video":"https://www.youtube.com/watch?v=8YSRjsClDhY"},
@@ -59,7 +59,7 @@ if(raw&&validConfig(raw.config)&&Array.isArray(raw.logs)&&raw.logs.every(validLo
 }
 const upgraded=upgradeStockExercises(state.config);
 if(upgraded)state.dirty=true;
-let conn=readJSON(AUTH)||{url:'',key:''}, busy=false, syncError='', toastTimer, progressExercise='';
+let conn=readJSON(AUTH)||{url:'',key:''}, busy=false, syncError=str(state.syncIssue,500)?state.syncIssue:'', toastTimer, progressExercise='';
 const app=$('#app'), dialog=$('#dialog');
 function save(){try{localStorage.setItem(STORAGE,JSON.stringify({...state,conflict:null}));return true;}catch{toast('Speicher voll oder gesperrt. Bitte Daten exportieren.');return false;}}
 function toast(message){const t=$('#toast');t.textContent=message;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3800);}
@@ -70,6 +70,14 @@ function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate(
 function weekCount(){return sessionGroups().filter(s=>Date.parse(s[0].date)>=weekStart().getTime()).length;}
 function endpointOk(url){try{const u=new URL(url);return u.protocol==='https:'&&u.hostname==='script.google.com'&&/^\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u.pathname)&&!u.search&&!u.hash&&!u.username&&!u.password&&!u.port;}catch{return false;}}
 function connected(){return endpointOk(conn.url)&&typeof conn.key==='string'&&conn.key.length>=24;}
+function syncIssueMessage(message){
+ syncError=message;state.syncIssue=message;
+ if(message)state.lastSyncIssue={message,at:new Date().toISOString()};
+}
+function logSyncNotice(){
+ if(!connected()||!syncError)return '';
+ return '<div class="notice warn sync-notice"><strong>Synchronisierung prüfen</strong><p>'+esc(syncError)+'</p><small>'+state.pending.length+' Sätze noch ohne Bestätigung. Deine erfassten Einheiten bleiben lokal erhalten.</small><button class="btn outline small" data-action="sync" '+(busy?'disabled':'')+'>Erneut synchronisieren</button></div>';
+}
 function syncLabel(){const pill=$('#sync-pill');let pending=state.pending.length||state.dirty;let txt=busy?'Synchronisiere …':state.conflict?'Konflikt':!connected()?'Lokal':syncError?'Sync prüfen':!navigator.onLine?'Offline':pending?'Ausstehend':state.lastSync?'Synchronisiert':'Verbunden';pill.textContent=txt;pill.className='sync-pill '+(pending||syncError||state.conflict?'pending':state.lastSync?'ready':'');}
 function currentTab(){const tab=location.hash.slice(1);return ['heute','uebungen','fortschritt','einstellungen','training'].includes(tab)?tab:'heute';}
 function navigate(hash){if(location.hash==='#'+hash)render();else location.hash=hash;}
@@ -145,7 +153,7 @@ function renderHome(){
  '<section class="card hero"><div class="weekly-summary"><div class="weekly-copy"><p class="stat-label">Dein Wochenziel</p><h2>'+(achieved?'Geschafft!':remaining===1?'Noch 1 Einheit':'Noch '+remaining+' Einheiten')+'</h2><p class="goal-caption">'+(achieved?'Wochenziel erreicht.':count===0?'Starte deine erste Einheit dieser Woche.':'Du bist auf dem richtigen Weg.')+'</p></div><div class="goal-ring" role="img" aria-label="'+count+' von '+goal+' Einheiten diese Woche" style="--goal-progress:'+pct+'%"><div class="goal-ring-core"><strong>'+count+'<span> / '+goal+'</span></strong><small>Einheiten</small></div></div></div>'+
  '<div class="hero-actions">'+
  (state.draft?'<button class="btn primary block start-cta" data-action="resume"><span>Training fortsetzen</span><span class="cta-arrow" aria-hidden="true">→</span></button><button class="btn quiet small reset-draft" data-action="reset-draft">Einheit zurücksetzen</button>':'<button class="btn primary block start-cta" data-action="start" '+(!active.length?'disabled':'')+'><span>Training starten</span><span class="cta-arrow" aria-hidden="true">→</span></button><button class="btn outline block short-cta" data-action="short" '+(!active.length?'disabled':'')+'>Kurze Einheit · je 1 Satz</button>')+'</div></section>'+
- musicControls()+
+ logSyncNotice()+musicControls()+
  '<div class="sectiontop home-section"><h2>Mein Trainingsplan</h2><button class="btn quiet small" data-action="plan">Bearbeiten</button></div>'+
  (active.length?'<div class="list home-plan">'+active.map(({exercise:e,plan:p},i)=>{const l=lastLog(e.id);return '<div class="listrow"><span class="num">'+(i+1)+'</span><div class="rowtext"><strong>'+esc(e.name)+'</strong><small>'+p.sets+' × '+p.repsMin+'–'+p.repsMax+' Wdh.'+(l?' · zuletzt '+(l.mode==='body'?'Körpergewicht':fmt(l.weight)+' kg'):'')+'</small></div><button class="btn quiet small exercise-more" data-action="detail" data-id="'+esc(e.id)+'" aria-label="'+esc(e.name)+' ansehen">›</button></div>'}).join('')+'</div>':'<div class="card empty">Noch keine aktive Übung. Erstelle deinen Trainingsplan.</div>')+
  '<section class="card compact last-training"><h2>Letztes Training</h2>'+(last?'<div class="split"><div><strong>'+dateFmt(last[0].date)+'</strong><p class="muted">'+new Set(last.map(l=>l.exerciseId)).size+' Übungen · '+last.length+' Sätze</p></div><button class="btn outline small" data-action="progress">Verlauf</button></div>':'<p class="muted">Noch kein Training erfasst.</p>')+'</section>';
@@ -219,7 +227,7 @@ function renderSettings(){
  app.innerHTML=head('Einstellungen','Dein Training und deine Datensicherung.')+
  '<section class="card"><h2>Training</h2><form id="settings-form" class="fields"><div class="field-grid"><label>Einheiten pro Woche<input name="weekGoal" type="number" min="1" max="7" required value="'+s.weekGoal+'"></label><label>Satzpause (Sek.)<input name="restSeconds" type="number" min="15" max="300" required value="'+s.restSeconds+'"></label><label>Gewichtsschritt (kg)<input name="weightStep" type="number" min="0.25" max="20" required step="0.25" value="'+s.weightStep+'"></label></div><small>Die Gewichtsangabe am Block konsequent gleich verwenden.</small><button class="btn primary">Speichern</button></form></section>'+
  '<section class="card"><h2>Google Sheets</h2><p class="muted">'+(connected()?'Die Verbindung ist eingerichtet.':'Noch keine Verbindung eingerichtet.')+'</p>'+
- (syncError?'<div class="notice error">'+esc(syncError)+'</div>':'')+(state.conflict?'<div class="notice warn">Der Trainingsplan wurde im Sheet geändert. Wähle, welche Version du behalten möchtest.</div><div class="inline-actions"><button class="btn outline" data-action="remote-config">Sheet übernehmen</button><button class="btn outline" data-action="local-config">App-Version übernehmen</button></div>':'')+
+ (syncError?'<div class="notice error">'+esc(syncError)+'</div>':state.lastSyncIssue&&str(state.lastSyncIssue.message,500)&&isoOk(state.lastSyncIssue.at)?'<details class="radio-fallback"><summary>Letzte Sync-Störung (beendet)</summary><small>'+esc(new Date(state.lastSyncIssue.at).toLocaleString('de-DE'))+' · '+esc(state.lastSyncIssue.message)+'</small></details>':'')+(state.conflict?'<div class="notice warn">Der Trainingsplan wurde im Sheet geändert. Wähle, welche Version du behalten möchtest.</div><div class="inline-actions"><button class="btn outline" data-action="remote-config">Sheet übernehmen</button><button class="btn outline" data-action="local-config">App-Version übernehmen</button></div>':'')+
  '<form id="connection-form" class="fields"><label>Web-App-URL<input name="url" type="url" required placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(conn.url||'')+'"></label><label>Privater Zugangsschlüssel<input name="key" type="password" minlength="24" autocomplete="off" required placeholder="Schlüssel eingeben" value="'+esc(conn.key||'')+'"></label><small>Schlüssel bleibt auf diesem Gerät und wird nur für die Anfrage an dein Apps Script verwendet. Nicht im öffentlichen Repository speichern.</small><button class="btn primary" '+(busy?'disabled':'')+'>Verbindung speichern & synchronisieren</button></form>'+
  (connected()?'<div class="inline-actions"><button class="btn outline grow" data-action="sync" '+(busy?'disabled':'')+'>Jetzt synchronisieren</button><button class="btn quiet small" data-action="disconnect" '+(busy?'disabled':'')+'>Verbindung trennen</button></div>':'')+'<small>Ausstehende Sätze: '+state.pending.length+' · '+(state.lastSync?'Letzte Bestätigung: '+new Date(state.lastSync).toLocaleString('de-DE'):'Noch nicht synchronisiert')+'</small></section>'+
  '<section class="card"><h2>Datensicherung</h2><p class="muted">Export enthält Übungen, Plan und Verlauf, aber keinen Zugangsschlüssel.</p><button class="btn outline" data-action="export">Sicherung als JSON exportieren</button><label>Datensicherung importieren<input id="import-file" type="file" accept=".json,application/json"></label></section>'+
@@ -232,18 +240,27 @@ async function sync(){
  if(state.conflict){toast('Bitte den Plan-Konflikt zuerst lösen.');return;}
  const pendingSet=new Set(state.pending),logs=state.logs.filter(l=>pendingSet.has(l.id)).slice(0,300),configAtStart=JSON.stringify(state.config),localDirty=state.dirty,requestConn={...conn};
  let remoteUpgraded=false;
- busy=true;syncError='';syncLabel();if(currentTab()==='einstellungen')renderSettings();
+ busy=true;syncLabel();if(currentTab()==='einstellungen')renderSettings();
  try{
-  const resp=await fetch(conn.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'sync',key:conn.key,base:state.revision,config:localDirty?state.config:null,logs}),redirect:'follow',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?AbortSignal.timeout(45000):undefined});
-  const data=await resp.json();if(!resp.ok||!data?.ok)throw new Error(data?.error==='Unauthorized'?'Zugangsschlüssel nicht akzeptiert.':data?.error==='Busy'?'Google Sheet ist gerade belegt. Bitte erneut versuchen.':'Antwort vom Google Sheet nicht akzeptiert.');
+  const resp=await fetch(conn.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({action:'sync',key:conn.key,base:state.revision,config:localDirty?state.config:null,logs}),redirect:'follow',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?AbortSignal.timeout(75000):undefined});
+  let data;try{data=await resp.json();}catch(error){throw new Error('Google Sheet hat keine gültige JSON-Antwort geliefert. Bitte erneut synchronisieren.');}
+  const serverErrors={'Unauthorized':'Zugangsschlüssel nicht akzeptiert.','Busy':'Google Sheet ist gerade belegt. Bitte erneut versuchen.','Invalid request':'Google Sheet hat den Datenauftrag abgelehnt. Bitte App und Script-Version prüfen.','Conflicting set ID':'Google Sheet enthält eine abweichende Version eines Satzes. Bitte Verlauf prüfen; es wurde nichts überschrieben.','Server error':'Google Sheet meldet einen Serverfehler. Daten können bereits gespeichert sein. Bitte erneut synchronisieren.','Request too large':'Google Sheet: Datenauftrag zu groß.'};
+  if(!resp.ok||!data?.ok)throw new Error(Object.hasOwn(serverErrors,data?.error)?serverErrors[data.error]:'Antwort vom Google Sheet nicht akzeptiert.' + (!resp.ok?' (HTTP '+resp.status+')':''));
   if(!validConfig(data.config)||!Array.isArray(data.logs)||!data.logs.every(validLog)||!Array.isArray(data.accepted)||!data.accepted.every(idOk)||typeof data.revision!=='string')throw new Error('Das Antwortformat stimmt nicht mit dieser App-Version überein.');
+  const returnedIds=new Set(data.logs.map(l=>l.id)),confirmedIds=new Set(data.accepted);
+  if(logs.some(l=>!returnedIds.has(l.id)||!confirmedIds.has(l.id)))throw new Error('Google Sheet hat nicht alle gesendeten Sätze bestätigt. Bitte erneut synchronisieren.');
   if(conn.url!==requestConn.url||conn.key!==requestConn.key)throw new Error('Verbindung geändert. Bitte nochmals synchronisieren.');
   state.logs=mergeLogs(state.logs,data.logs);const accepted=new Set(data.accepted);state.pending=state.pending.filter(id=>!accepted.has(id));
   const unchanged=JSON.stringify(state.config)===configAtStart;
   if(data.conflict){state.conflict={config:data.config,revision:data.revision};}
   else {state.revision=data.revision;if(unchanged){state.config=data.config;remoteUpgraded=upgradeStockExercises(state.config);state.dirty=remoteUpgraded;}}
-  state.lastSync=new Date().toISOString();state.syncedOnce=true;save();if(!state.conflict)toast('Google Sheet synchronisiert.');
- }catch(error){syncError=error?.message&&/^Zugangsschlüssel|^Google Sheet|^Antwort vom|^Das Antwortformat|^Verbindung geändert/.test(error.message)?error.message:'Verbindung nicht bestätigt. URL, Schlüssel und Freigabe prüfen. Lokale Daten bleiben erhalten.';toast(syncError);}
+  state.lastSync=new Date().toISOString();state.syncedOnce=true;
+  syncIssueMessage(data.dashboardWarning===true?'Google Sheet: Trainingsdaten gespeichert, Dashboard konnte nicht aktualisiert werden. Bitte erneut synchronisieren.':'');
+  if(save()&&!state.conflict)toast(syncError||'Google Sheet synchronisiert.');
+ }catch(error){
+  const message=error?.name==='TimeoutError'||error?.name==='AbortError'?'Google Sheet hat nicht rechtzeitig geantwortet. Daten können bereits gespeichert sein; ein erneuter Sync ist sicher.':error?.message&&/^Zugangsschlüssel|^Google Sheet|^Antwort vom|^Das Antwortformat|^Verbindung geändert/.test(error.message)?error.message:'Verbindung zum Google Sheet nicht bestätigt. Daten können bereits gespeichert sein; bitte erneut synchronisieren.';
+  syncIssueMessage(message);save();toast(message);
+ }
  finally{busy=false;if(currentTab()==='training')syncLabel();else render();if(!syncError&&!state.conflict&&((state.pending.length&&logs.length&&state.pending.length<pendingSet.size)||(state.dirty&&(remoteUpgraded||JSON.stringify(state.config)!==configAtStart))))autoSync();}
 }
 function chooseConfig(remote){if(!state.conflict)return;state.revision=state.conflict.revision;if(remote){state.config=state.conflict.config;state.dirty=upgradeStockExercises(state.config);}else state.dirty=true;state.conflict=null;save();render();autoSync();}
@@ -278,7 +295,7 @@ document.addEventListener('click',ev=>{
  else if(a==='next'){if(state.draft.items.every(it=>it.sets.every(s=>s.done))||state.draft.index===state.draft.items.length-1)endTraining();else{state.draft.index++;save();renderTraining();window.scrollTo(0,0);}}
  else if(a==='end')endTraining();else if(a==='save-training')saveTraining();else if(a==='reset-draft')askDiscard();else if(a==='discard')discardTraining();else if(a==='reset-history')askResetHistory();else if(a==='confirm-reset-history')resetHistory();
  else if(a==='sync')sync();else if(a==='remote-config')chooseConfig(true);else if(a==='local-config')chooseConfig(false);
- else if(a==='disconnect'){if(confirm('Verbindung trennen? Lokale Trainingsdaten bleiben erhalten.')){state.syncedOnce=!!(state.syncedOnce||state.lastSync||state.revision);conn={url:'',key:''};localStorage.removeItem(AUTH);state.revision=null;state.lastSync=null;state.conflict=null;state.pending=state.logs.map(l=>l.id);syncError='';save();render();}}
+ else if(a==='disconnect'){if(confirm('Verbindung trennen? Lokale Trainingsdaten bleiben erhalten.')){state.syncedOnce=!!(state.syncedOnce||state.lastSync||state.revision);conn={url:'',key:''};localStorage.removeItem(AUTH);state.revision=null;state.lastSync=null;state.conflict=null;state.pending=state.logs.map(l=>l.id);syncIssueMessage('');delete state.lastSyncIssue;save();render();}}
  else if(a==='export')exportData();else if(a==='export-csv')exportCsv();
 });
 document.addEventListener('change',ev=>{
@@ -298,7 +315,7 @@ document.addEventListener('submit',ev=>{
   const next=clone(state.config);next.settings={weekGoal:Number(fd.get('weekGoal')),restSeconds:Number(fd.get('restSeconds')),weightStep:Number(fd.get('weightStep'))};if(!validConfig(next)){toast('Bitte Werte prüfen.');return;}state.config=next;configChanged();toast('Einstellungen gespeichert.');
  }else if(f.id==='connection-form'){
   const next={url:String(fd.get('url')).trim(),key:String(fd.get('key')).trim()};if(!endpointOk(next.url)||!/^[a-zA-Z0-9_-]{24,200}$/.test(next.key)){toast('Bitte die vollständige Apps-Script-/exec-URL und den privaten Schlüssel prüfen.');return;}
-  if(conn.url!==next.url||conn.key!==next.key){state.revision=null;state.lastSync=null;state.conflict=null;state.pending=state.logs.map(l=>l.id);}
+  if(conn.url!==next.url||conn.key!==next.key){syncIssueMessage('');delete state.lastSyncIssue;state.revision=null;state.lastSync=null;state.conflict=null;state.pending=state.logs.map(l=>l.id);}
   try{localStorage.setItem(AUTH,JSON.stringify(next));}catch{toast('Lokaler Speicher nicht verfügbar.');return;}
   conn=next;save();sync();
  }
